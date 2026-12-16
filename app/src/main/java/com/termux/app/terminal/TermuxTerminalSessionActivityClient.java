@@ -136,8 +136,11 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         termuxSessionListNotifyUpdated();
     }
 
+    public boolean isFluxSessionForeground(TerminalSession session){return mActivity.isVisible()&&mActivity.getCurrentSession()==session;}
+
     @Override
     public void onSessionFinished(@NonNull TerminalSession finishedSession) {
+        com.termux.app.FluxSshAskpassLaunch.release(finishedSession);
         TermuxService service = mActivity.getTermuxService();
 
         if (service == null || service.wantsToStop()) {
@@ -313,7 +316,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
         if (!mActivity.getProperties().areTerminalSessionChangeToastsDisabled()) {
             TerminalSession session = mActivity.getCurrentSession();
-            mActivity.showToast(toToastTitle(session), false);
+            // Session title is already displayed in the tab bar.
         }
     }
 
@@ -369,9 +372,13 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         addNewCommandSession(null, null, isFailSafe, sessionName);
     }
 
-    public void addNewCommandSession(String executable, String[] arguments, boolean isFailSafe, String sessionName) {
+    public TerminalSession addNewCommandSession(String executable, String[] arguments, boolean isFailSafe, String sessionName) {
+        return addNewCommandSession(executable, arguments, isFailSafe, sessionName, null);
+    }
+
+    public TerminalSession addNewCommandSession(String executable, String[] arguments, boolean isFailSafe, String sessionName, com.termux.terminal.TerminalTransport transport) {
         TermuxService service = mActivity.getTermuxService();
-        if (service == null) return;
+        if (service == null) return null;
 
         if (service.getTermuxSessionsSize() >= MAX_SESSIONS) {
             new AlertDialog.Builder(mActivity).setTitle(R.string.title_max_terminals_reached).setMessage(R.string.msg_max_terminals_reached)
@@ -386,14 +393,16 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 workingDirectory = currentSession.getCwd();
             }
 
-            TermuxSession newTermuxSession = service.createTermuxSession(executable, arguments, null, workingDirectory, isFailSafe, sessionName);
-            if (newTermuxSession == null) return;
+            TermuxSession newTermuxSession = service.createTermuxSession(executable, arguments, null, workingDirectory, isFailSafe, sessionName, transport);
+            if (newTermuxSession == null) return null;
 
             TerminalSession newTerminalSession = newTermuxSession.getTerminalSession();
             setCurrentSession(newTerminalSession);
 
             mActivity.getDrawer().closeDrawers();
+            return newTerminalSession;
         }
+        return null;
     }
 
     public void setCurrentStoredSession() {

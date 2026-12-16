@@ -30,7 +30,7 @@ final class FluxPackageMigration {
                         String base="1.46.0+really1.45.0-";
                         if(!version.startsWith(base))return false;
                         String revision=version.substring(base.length());
-                        return revision.matches("[0-9]+") && new java.math.BigInteger(revision).compareTo(java.math.BigInteger.valueOf(10))>=0;
+                        return revision.matches("[0-9]+") && new java.math.BigInteger(revision).compareTo(java.math.BigInteger.valueOf(17))>=0;
                     }
                     if(line==null)break;
                     name="";status="";version="";
@@ -44,12 +44,12 @@ final class FluxPackageMigration {
     private static boolean supportsStatus(){
         if(!hasRequiredVersion())return false;
         File wrapper=new File(PREFIX,"bin/flux-ssh");
-        if(!wrapper.canExecute() || wrapper.length()>8192) return false;
+        if(!wrapper.canExecute() || wrapper.length()>32768) return false;
         try(FileInputStream in=new FileInputStream(wrapper)){
-            byte[] data=new byte[8192]; int used=0,n;
+            byte[] data=new byte[32768]; int used=0,n;
             while(used<data.length && (n=in.read(data,used,data.length-used))>0)used+=n;
             String content=new String(data,0,used,StandardCharsets.UTF_8);
-            return content.contains("--state-id") && content.contains("--retries") && content.contains("--keepalive") && content.contains("--connect-timeout") && content.contains("BatchMode=no -o NumberOfPasswordPrompts=1");
+            return content.contains("FLUX_INDEPENDENT_AUTH_V1") && content.contains("FLUX_NATIVE_ASKPASS_V1") && content.contains("--agent) agent=1; shift;;") && content.contains("--jump-identity") && content.contains("--jump") && content.contains("--host-key-alias") && content.contains("--state-id") && content.contains("--retries") && content.contains("--keepalive") && content.contains("--connect-timeout") && content.contains("BatchMode=no -o NumberOfPasswordPrompts=1");
         }catch(IOException e){return false;}
     }
     static void maybeOffer(TermuxActivity activity){

@@ -26,7 +26,7 @@ import com.termux.shared.android.PackageUtils;
 import com.termux.shared.termux.TermuxConstants.TERMUX_APP;
 import com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment;
 
-import org.apache.commons.io.IOUtils;
+import com.termux.shared.data.FluxCompat;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -587,15 +587,13 @@ public class TermuxUtils {
     public static String geAPTInfoMarkdownString(@NonNull final Context context) {
 
         String aptInfoScript;
-        InputStream inputStream = context.getResources().openRawResource(com.termux.shared.R.raw.apt_info_script);
-        try {
-            aptInfoScript = IOUtils.toString(inputStream, Charset.defaultCharset());
+        try (InputStream inputStream = context.getResources().openRawResource(com.termux.shared.R.raw.apt_info_script)) {
+            aptInfoScript = FluxCompat.readString(inputStream, Charset.defaultCharset());
         } catch (IOException e) {
             Logger.logError(LOG_TAG, "Failed to get APT info script: " + e.getMessage());
             return null;
         }
 
-        IOUtils.closeQuietly(inputStream);
 
         if (aptInfoScript == null || aptInfoScript.isEmpty()) {
             Logger.logError(LOG_TAG, "The APT info script is null or empty");

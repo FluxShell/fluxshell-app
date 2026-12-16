@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Iterator;
 import java.util.Locale;
 
-final class FluxSshStatus {
+public final class FluxSshStatus {
     private static final class Binding {
         final String id,target,profile;
         final int port;
@@ -25,11 +25,12 @@ final class FluxSshStatus {
         if(session==null||session.isRunning())return null;
         Binding binding=IDS.get(session);return binding==null?null:binding.profile;
     }
-    static TerminalSession findRunning(TermuxService service,String target,int port){
+    private static boolean sameRoute(String stored,org.json.JSONObject p){try{org.json.JSONObject q=new org.json.JSONObject(stored);return p.optBoolean("persistent")==q.optBoolean("native_tmux")&&FluxSshProfileCredentials.route(p).equals(FluxSshProfileCredentials.route(q));}catch(Exception e){return false;}}
+    static TerminalSession findRunning(TermuxService service,String target,int port,org.json.JSONObject profile){
         if(service==null)return null;
         for(Map.Entry<TerminalSession,Binding> entry:IDS.entrySet()){
             TerminalSession session=entry.getKey(); Binding b=entry.getValue();
-            if(b.port==port && target.equals(b.target) && session.isRunning() && service.getTermuxSessionForTerminalSession(session)!=null)return session;
+            if(b.port==port && target.equals(b.target) && sameRoute(b.profile,profile) && session.isRunning() && service.getTermuxSessionForTerminalSession(session)!=null)return session;
         }
         return null;
     }
@@ -54,7 +55,7 @@ final class FluxSshStatus {
             return n>0 && n<=96?new String(data,0,n,StandardCharsets.US_ASCII).trim():"";
         }catch(Exception e){return "";}
     }
-    static int tabColor(TerminalSession session){
+    public static int tabColor(TerminalSession session){
         if(session==null)return 0xFF94A3B8;
         Binding binding=IDS.get(session);
         if(binding==null)return 0xFF94A3B8;
@@ -66,7 +67,7 @@ final class FluxSshStatus {
         if(status.equals("connecting"))return 0xFF60A5FA;
         return 0xFF94A3B8;
     }
-    static void render(TextView view,TerminalSession session){
+    public static void render(TextView view,TerminalSession session){
         Binding binding=session==null?null:IDS.get(session);
         String id=binding==null?null:binding.id;
         if(id==null){view.setVisibility(View.GONE);return;}
@@ -82,4 +83,17 @@ final class FluxSshStatus {
         if(!android.text.TextUtils.equals(view.getText(),label))view.setText(label);
         view.setTextColor(color);view.setVisibility(View.VISIBLE);
     }
+ private static final java.util.Map<String,Integer> NOTICE_STATES=new java.util.HashMap<>();
+ static void pollNotifications(TermuxService service){
+  java.util.Set<String> live=new java.util.HashSet<>();
+  for(Map.Entry<TerminalSession,Binding> entry:IDS.entrySet()){
+   TerminalSession session=entry.getKey();Binding b=entry.getValue();
+   if(!session.isRunning()||service.getTermuxSessionForTerminalSession(session)==null)continue;
+   live.add(b.id);String state=read(b.id);int previous=NOTICE_STATES.containsKey(b.id)?NOTICE_STATES.get(b.id):0;
+   int next=FluxNotificationPolicy.nextSshState(previous,state);
+   if(next!=previous){NOTICE_STATES.put(b.id,next);if(previous==1&&next==2)service.notifyFluxSsh(session,false);else if(previous==2&&next==1)service.notifyFluxSsh(session,true);}
+  }
+  NOTICE_STATES.keySet().retainAll(live);
+ }
+ static void clearNotificationStates(){NOTICE_STATES.clear();}
 }

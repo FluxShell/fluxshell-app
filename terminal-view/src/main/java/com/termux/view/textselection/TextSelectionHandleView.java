@@ -135,6 +135,8 @@ public class TextSelectionHandleView extends View {
     }
 
     public void hide() {
+        stopEdgeScroll();
+        edgeEmulator=null;
         mIsDragging = false;
 
         if (mHandle != null) {
@@ -285,6 +287,25 @@ public class TextSelectionHandleView extends View {
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    private int edgeDirection,edgeX;
+    private com.termux.terminal.TerminalEmulator edgeEmulator;
+    private boolean edgePending;
+    private final Runnable edgeScrollTask=this::scrollSelectionEdge;
+    private void stopEdgeScroll(){edgeDirection=0;edgePending=false;terminalView.removeCallbacks(edgeScrollTask);}
+    private void scheduleEdgeScroll(){if(!edgePending&&edgeDirection!=0){edgePending=true;terminalView.postDelayed(edgeScrollTask,100);}}
+    private void scrollSelectionEdge(){
+        edgePending=false;
+        if(!isAttachedToWindow()||edgeEmulator!=terminalView.mEmulator||!mIsDragging||!terminalView.isSelectingText()||terminalView.mEmulator==null||terminalView.mEmulator.isAlternateBufferActive()){stopEdgeScroll();return;}
+        int top=terminalView.getTopRow();
+        int history=terminalView.mEmulator.getScreen().getActiveTranscriptRows();
+        if(edgeDirection==0||(edgeDirection<0&&top<=-history)||(edgeDirection>0&&top>=0)){stopEdgeScroll();return;}
+        int row=edgeDirection<0?top-1:top+terminalView.mEmulator.mRows+1;
+        mCursorController.updatePositionAtRow(this,edgeX,row);
+        if(terminalView.getTopRow()==top){stopEdgeScroll();return;}
+        terminalView.invalidate();
+        scheduleEdgeScroll();
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         terminalView.updateFloatingToolbarVisibility(event);
@@ -298,7 +319,7 @@ public class TextSelectionHandleView extends View {
                 terminalView.getLocationInWindow(coords);
                 mLastParentX = coords[0];
                 mLastParentY = coords[1];
-                mIsDragging = true;
+                stopEdgeScroll();edgeEmulator=terminalView.mEmulator;mIsDragging = true;
                 break;
             }
 
@@ -310,12 +331,18 @@ public class TextSelectionHandleView extends View {
                 final float newPosY = rawY - mTouchToWindowOffsetY + mHotspotY + mTouchOffsetY;
 
                 mCursorController.updatePosition(this, Math.round(newPosX), Math.round(newPosY));
+                int[] location=new int[2];terminalView.getLocationOnScreen(location);
+                float fingerY=rawY-location[1];
+                int edge=Math.min(terminalView.getHeight()/4,Math.round(32*getResources().getDisplayMetrics().density));
+                edgeX=Math.round(newPosX);
+                edgeDirection=fingerY<edge?-1:fingerY>terminalView.getHeight()-edge?1:0;
+                if(edgeDirection==0)stopEdgeScroll();else scheduleEdgeScroll();
                 break;
             }
 
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                mIsDragging = false;
+                stopEdgeScroll();edgeEmulator=null;mIsDragging = false;
         }
         return true;
     }

@@ -1,12 +1,12 @@
 package com.termux.shared.termux.shell.command.runner.terminal;
 
+import com.termux.shared.data.FluxCompat;
 import android.content.Context;
 import android.system.OsConstants;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.google.common.base.Joiner;
 import com.termux.shared.R;
 import com.termux.shared.shell.command.ExecutionCommand;
 import com.termux.shared.shell.command.environment.ShellEnvironmentUtils;
@@ -150,7 +150,7 @@ public class TermuxSession {
 
         Logger.logDebugExtended(LOG_TAG, executionCommand.toString());
         Logger.logVerboseExtended(LOG_TAG, "\"" + executionCommand.getCommandIdAndLabelLogString() + "\" TermuxSession Environment:\n" +
-            Joiner.on("\n").join(environmentArray));
+            FluxCompat.join("\n",environmentArray));
 
         Logger.logDebug(LOG_TAG, "Running \"" + executionCommand.getCommandIdAndLabelLogString() + "\" TermuxSession");
         TerminalSession terminalSession = new TerminalSession(executionCommand.executable,

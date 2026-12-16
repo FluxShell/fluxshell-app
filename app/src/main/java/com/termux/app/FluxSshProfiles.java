@@ -79,17 +79,17 @@ final class FluxSshProfiles {
                     TextView star=screenButton(starred?"★":"☆",starred?0xFFFBBF24:0xFF94A3B8,0xFF263241,()->{boolean before=profile.optBoolean("favorite");try{profile.put("favorite",!before);if(save(profiles))rerender[0].run();else profile.put("favorite",before);}catch(JSONException e){message(tr("Ошибка сохранения","Save failed"));}});
                     star.setTextSize(24);star.setContentDescription(starred?tr("Убрать из избранного","Remove favorite"):tr("Добавить в избранное","Add favorite"));head.addView(star,new LinearLayout.LayoutParams(dp(48),dp(48)));card.addView(head);
                     TextView key=screenText(identity.isEmpty()?"Ключ: по умолчанию":"Ключ: "+identity,13,0xFF34D399);key.setPadding(0,dp(12),0,dp(4));card.addView(key);
-                    if(profile.optBoolean("persistent"))card.addView(screenText(tr("tmux · попыток: ","tmux · retries: ")+sshOption(profile,"retries",5,0,10),12,0xFF94A3B8));
+                    if(profile.optBoolean("persistent"))card.addView(screenText(tr("Native tmux · попыток: ","Native tmux · retries: ")+sshOption(profile,"retries",5,0,10),12,0xFF94A3B8));
                     card.addView(screenText("KeepAlive: "+sshOption(profile,"keepalive",30,5,120)+"s · Timeout: "+sshOption(profile,"connect_timeout",10,3,60)+"s",12,0xFF94A3B8));
                     TextView state=screenText("",13,0xFF94A3B8);state.setPadding(0,dp(8),0,0);card.addView(state);
                     LinearLayout controls=new LinearLayout(activity);controls.setPadding(0,dp(12),0,0);controls.setGravity(android.view.Gravity.CENTER_VERTICAL);
                     TextView connectButton=screenButton(tr("Подключиться","Connect"),0xFF34D399,0xFF14533E,()->{screen.dismiss();connect(profile);});controls.addView(connectButton,new LinearLayout.LayoutParams(0,-2,1f));
-                    Runnable update=()->{com.termux.terminal.TerminalSession running=profile.optBoolean("persistent")?FluxSshStatus.findRunning(activity.getTermuxService(),user+"@"+host,port):null;int color=running==null?0xFF94A3B8:FluxSshStatus.tabColor(running);String status=running==null?(profile.optBoolean("persistent")?tr("Нет активной вкладки","No active tab"):tr("Обычное SSH","Standard SSH")):color==0xFF34D399?tr("SSH подключено","SSH connected"):color==0xFFFBBF24?tr("Переподключение","Reconnecting"):color==0xFF60A5FA?tr("Подключение","Connecting"):tr("SSH-сессия открыта","SSH session open");if(!android.text.TextUtils.equals(state.getText(),status))state.setText(status);state.setTextColor(color);String titleText=running==null?tr("Подключиться","Connect"):tr("Открыть терминал","Open terminal");if(!android.text.TextUtils.equals(connectButton.getText(),titleText))connectButton.setText(titleText);};
+                    Runnable update=()->{com.termux.terminal.TerminalSession running=profile.optBoolean("persistent")?FluxSshStatus.findRunning(activity.getTermuxService(),user+"@"+host,port,profile):null;int color=running==null?0xFF94A3B8:FluxSshStatus.tabColor(running);String status=running==null?(profile.optBoolean("persistent")?tr("Нет активной вкладки","No active tab"):tr("Обычное SSH","Standard SSH")):color==0xFF34D399?tr("SSH подключено","SSH connected"):color==0xFFFBBF24?tr("Переподключение","Reconnecting"):color==0xFF60A5FA?tr("Подключение","Connecting"):tr("SSH-сессия открыта","SSH session open");if(!android.text.TextUtils.equals(state.getText(),status))state.setText(status);state.setTextColor(color);String titleText=running==null?tr("Подключиться","Connect"):tr("Открыть терминал","Open terminal");if(!android.text.TextUtils.equals(connectButton.getText(),titleText))connectButton.setText(titleText);};
                     liveUpdates.add(update);update.run();
                     LinearLayout.LayoutParams secondary=new LinearLayout.LayoutParams(-2,-2);secondary.leftMargin=dp(8);
                     controls.addView(screenButton("SFTP",0xFFE2E8F0,0xFF263241,()->{screen.dismiss();connectSftp(profile);}),secondary);
                     LinearLayout.LayoutParams more=new LinearLayout.LayoutParams(dp(48),-2);more.leftMargin=dp(8);
-                    TextView menu=screenButton("⋮",0xFFE2E8F0,0xFF263241,()->{screen.dismiss();actions(profiles,index);});menu.setContentDescription("Управление сервером "+name);controls.addView(menu,more);card.addView(controls);
+                    TextView menu=screenButton("⋮",0xFFE2E8F0,0xFF263241,()->{screen.dismiss();actions(profiles,index);});menu.setContentDescription("Управление сервером "+name);controls.addView(menu,more);card.addView(controls);TextView manage=screenButton(tr("Управление сервером","Server workspace"),0xFF34D399,0xFF263241,()->{screen.dismiss();connectGraphical(profile,0);});LinearLayout.LayoutParams manageParams=new LinearLayout.LayoutParams(-1,-2);manageParams.topMargin=dp(8);card.addView(manage,manageParams);
                     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(12);list.addView(card,cp);
                 }
                 counter.setText(tr("СЕРВЕРЫ · ","SERVERS · ")+visible+" / "+profiles.length());
@@ -110,12 +110,43 @@ final class FluxSshProfiles {
     private void actions(JSONArray profiles,int i) {
         JSONObject p=profiles.optJSONObject(i);
         if(p==null) return;
-        new AlertDialog.Builder(activity, com.termux.R.style.FluxShell_Dialog).setTitle(p.optString("name")).setItems(new String[]{"Подключиться","Редактировать","Удалить","Открыть SFTP"},(d,w)->{
+        showProfileActions(p,(d,w)->{
             if(w==0) connect(p);
             else if(w==1) edit(profiles,i);
             else if(w==3) connectSftp(p);
-            else new AlertDialog.Builder(activity, com.termux.R.style.FluxShell_Dialog).setMessage("Удалить профиль сервера?").setPositiveButton("Удалить",(a,b)->{profiles.remove(i); save(profiles); show();}).setNegativeButton("Отмена",null).show();
-        }).setNegativeButton("Назад",(d,w)->show()).show();
+            else if(w==4) manageCredentials(profiles,i);
+            else if(w==5) connect(p,false);
+            else if(w==6) connectGraphical(p,-1,false);
+            else if(w==7) connectGraphical(p,0,false);
+            else if(w==8) connectSftpConsole(p,false);
+            else new FluxSftpUi.StyledBuilder(activity).setMessage("Удалить профиль сервера?").setPositiveButton("Удалить",(a,b)->{profiles.remove(i); if(save(profiles)){if(!FluxSshProfileCredentials.retire(activity,p))message(tr("Не удалось удалить все зашифрованные записи","Could not remove all encrypted records"));show();}}).setNegativeButton("Отмена",null).show();
+        });
+    }
+    private void manageCredentials(JSONArray profiles,int index) {
+        if(android.os.Build.VERSION.SDK_INT<23){message(tr("Требуется Android 6 или новее","Android 6 or later required"));return;}
+        try{
+            JSONObject original=profiles.optJSONObject(index);if(original==null)return;
+            JSONObject p=new JSONObject(original.toString());
+            if(!valid(p.optString("name"),p.optString("host"),p.optString("user"),p.optInt("port",-1))||jumpSpec(p)==null){message(tr("Некорректный профиль SSH","Invalid SSH profile"));return;}
+            if(!FluxSshProfileCredentials.validId(FluxSshProfileCredentials.id(p))){p.put("credential_id",FluxSshProfileCredentials.newId());JSONArray updated=new JSONArray(profiles.toString());updated.put(index,p);if(!save(updated))return;}
+            java.util.ArrayList<String> labels=new java.util.ArrayList<>();java.util.ArrayList<Runnable> actions=new java.util.ArrayList<>();
+            for(String role:new String[]{"target","jump"}){
+                boolean jump="jump".equals(role);
+                if(FluxSshProfileCredentials.eligible(p,role)){
+                    String title=FluxSshProfileCredentials.isKey(p,role)?tr("Сохранить парольную фразу ключа","Save key passphrase"):(jump?tr("Сохранить пароль посредника","Save jump password"):tr("Сохранить пароль сервера","Save server password"));
+                    labels.add(title);actions.add(()->FluxSshProfileCredentials.prompt(activity,p,role,title,tr("Пароль SSH","SSH password"),tr("Сохранить","Save"),tr("Отмена","Cancel"),tr("Не удалось сохранить пароль","Could not save password"),tr("Пароль зашифрован и сохранён","Password encrypted and saved"),this::show));
+                }
+                String remove=FluxSshProfileCredentials.isKey(p,role)?(jump?tr("Удалить парольную фразу посредника","Remove jump passphrase"):tr("Удалить парольную фразу ключа","Remove key passphrase")):(jump?tr("Удалить пароль посредника","Remove jump password"):tr("Удалить пароль сервера","Remove server password"));
+                labels.add(remove);actions.add(()->{
+                    AlertDialog d=new FluxSftpUi.StyledBuilder(activity).setTitle(remove).setMessage(FluxSshProfileCredentials.endpoint(p,role)).setPositiveButton(tr("Удалить","Remove"),(x,y)->{try{FluxSshCredentialStore.delete(activity,FluxSshProfileCredentials.id(p),role);message(tr("Сохранённый пароль удалён","Saved password removed"));}catch(Exception e){message(tr("Ошибка удаления пароля","Password removal failed"));}}).setNegativeButton(tr("Отмена","Cancel"),null).create();d.setOnDismissListener(x->show());d.show();FluxSftpUi.style(activity,d);
+                });
+            }
+            LinearLayout body=new LinearLayout(activity);FluxSftpUi.form(activity,body);
+            TextView subtitle=FluxSftpUi.label(activity,p.optString("name"),15,FluxSftpUi.MUTED);subtitle.setPadding(0,0,0,dp(12));body.addView(subtitle);
+            AlertDialog credentials=new FluxSftpUi.StyledBuilder(activity).setTitle(tr("Сохранённые пароли","Saved credentials")).setView(FluxSftpUi.scroll(activity,body)).setNegativeButton(tr("Назад","Back"),(dialog,which)->show()).create();
+            for(int j=0;j<labels.size();j++){final int actionIndex=j;String title=labels.get(j);boolean remove=title.startsWith("Удалить")||title.startsWith("Remove");FluxSftpUi.menuAction(activity,body,title,remove?com.termux.R.drawable.ic_flux_sftp_trash:com.termux.R.drawable.ic_flux_ui_key,remove,()->{credentials.dismiss();actions.get(actionIndex).run();});}
+            credentials.show();FluxSftpUi.style(activity,credentials);
+        }catch(Exception e){message(tr("Защищённое хранилище недоступно","Secure storage unavailable"));}
     }
     private boolean save(JSONArray profiles) {
         boolean ok=prefs.edit().putString("profiles",profiles.toString()).commit();
@@ -135,46 +166,122 @@ final class FluxSshProfiles {
     private boolean valid(String name,String host,String user,int port) {
         return !name.isEmpty() && name.length()<=64 && host.matches("[A-Za-z0-9][A-Za-z0-9.-]{0,252}") && user.matches("[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}") && port>=1 && port<=65535;
     }
+    private LinearLayout editorRow(LinearLayout parent){LinearLayout row=new LinearLayout(activity);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(android.view.Gravity.TOP);parent.addView(row,new LinearLayout.LayoutParams(-1,-2));return row;}
+    private LinearLayout editorColumn(LinearLayout row,float weight,int margin){LinearLayout column=new LinearLayout(activity);column.setOrientation(LinearLayout.VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,weight);lp.rightMargin=dp(margin);row.addView(column,lp);return column;}
+    private interface ProfileChoice{void select(int index);}
+    private void showProfileActions(JSONObject p,android.content.DialogInterface.OnClickListener callback){
+        LinearLayout form=new LinearLayout(activity);FluxSftpUi.form(activity,form);
+        AlertDialog dialog=new FluxSftpUi.StyledBuilder(activity).setTitle(p.optString("name")).setView(FluxSftpUi.scroll(activity,form)).setNegativeButton(tr("Назад","Back"),(d,w)->show()).create();
+        ProfileChoice choose=index->{dialog.dismiss();callback.onClick(dialog,index);};
+        LinearLayout summary=FluxSftpUi.card(activity,form);summary.addView(FluxSftpUi.label(activity,p.optString("user")+"@"+p.optString("host")+":"+p.optInt("port",22),14,FluxSftpUi.TEXT));
+        summary.addView(FluxSftpUi.label(activity,p.optBoolean("jump_enabled")?"SSH  ·  ProxyJump":"SSH",12,FluxSftpUi.MUTED));
+        LinearLayout quick=editorRow(summary);String[] titles={"SSH","SFTP","Workspace"};
+        for(int i=0;i<titles.length;i++){final int index=i;TextView button=FluxSftpUi.action(activity,titles[i],()->{if(index==2){dialog.dismiss();connectGraphical(p,0);}else choose.select(index==0?0:3);});button.setTextSize(12);button.setPadding(dp(4),0,dp(4),0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.rightMargin=dp(i==2?0:6);lp.topMargin=dp(10);quick.addView(button,lp);}
+        LinearLayout settings=FluxSftpUi.card(activity,form);editorHeading(settings,tr("Управление профилем","Profile management"));
+        profileMenuRow(settings,tr("Редактировать профиль","Edit profile"),()->choose.select(1),false);
+        profileMenuRow(settings,tr("Сохранённые пароли","Saved credentials"),()->choose.select(4),false);
+        LinearLayout manual=new LinearLayout(activity);manual.setOrientation(1);manual.setVisibility(android.view.View.GONE);
+        TextView expand=FluxSftpUi.action(activity,tr("Ручное подключение  +","Manual connection  +"),()->{});settings.addView(expand);settings.addView(manual);expand.setOnClickListener(v->{boolean open=manual.getVisibility()!=android.view.View.VISIBLE;manual.setVisibility(open?android.view.View.VISIBLE:android.view.View.GONE);expand.setText(open?tr("Ручное подключение  −","Manual connection  −"):tr("Ручное подключение  +","Manual connection  +"));});
+        profileMenuRow(manual,"SSH",()->choose.select(5),false);profileMenuRow(manual,tr("Файловый менеджер","File manager"),()->choose.select(6),false);profileMenuRow(manual,tr("Консольный SFTP","Console SFTP"),()->choose.select(8),false);profileMenuRow(manual,"Workspace",()->choose.select(7),false);
+        profileMenuRow(form,tr("Удалить профиль","Delete profile"),()->choose.select(2),true);dialog.show();FluxSftpUi.style(activity,dialog);
+    }
+    private void profileMenuRow(LinearLayout parent,String title,Runnable action,boolean danger){TextView row=FluxSftpUi.action(activity,title,action);row.setGravity(android.view.Gravity.CENTER_VERTICAL);row.setTextColor(danger?0xFFF87171:FluxSftpUi.TEXT);row.setBackground(FluxSftpUi.ripple(activity,FluxSftpUi.BG));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(6);lp.bottomMargin=dp(4);parent.addView(row,lp);}
+    private final class AuthSelector {
+        final String[] modes={FluxSshAuthMode.PASSWORD,FluxSshAuthMode.KEY,FluxSshAuthMode.AGENT};
+        final TextView[] buttons=new TextView[3];String selected;Runnable changed=()->{};
+        AuthSelector(LinearLayout parent,String initial){
+            selected=initial;LinearLayout row=editorRow(parent);row.setPadding(0,0,0,dp(8));
+            String[] labels={tr("Пароль","Password"),tr("SSH-ключ","SSH key"),tr("Агент","Agent")};
+            for(int i=0;i<3;i++){final int index=i;TextView v=FluxSftpUi.action(activity,labels[i],()->{selected=modes[index];render();changed.run();});v.setTextSize(12);v.setPadding(dp(4),0,dp(4),0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.rightMargin=dp(i==2?0:4);row.addView(v,lp);buttons[i]=v;}render();
+        }
+        void render(){for(int i=0;i<3;i++){boolean active=modes[i].equals(selected);buttons[i].setSelected(active);buttons[i].setTextColor(active?0xFF052E24:FluxSftpUi.TEXT);buttons[i].setBackground(FluxSftpUi.ripple(activity,active?FluxSftpUi.ACCENT:FluxSftpUi.BG));}}
+        boolean password(){return FluxSshAuthMode.PASSWORD.equals(selected);}
+        boolean agent(){return FluxSshAuthMode.AGENT.equals(selected);}
+    }
+    private void editorHeading(LinearLayout card,String title){TextView v=FluxSftpUi.label(activity,title,18,FluxSftpUi.ACCENT);v.setTypeface(null,android.graphics.Typeface.BOLD);v.setPadding(0,0,0,dp(8));card.addView(v);}
+    private void editorCheck(LinearLayout card,CheckBox box){box.setTextColor(FluxSftpUi.TEXT);box.setButtonTintList(android.content.res.ColorStateList.valueOf(FluxSftpUi.ACCENT));box.setMinHeight(dp(48));card.addView(box);}
+    private EditText editorField(LinearLayout card,String title,String value,int type){card.addView(FluxSftpUi.label(activity,title,13,FluxSftpUi.MUTED));EditText input=new EditText(activity);input.setSingleLine(true);input.setInputType(type);input.setText(value);input.setHint(title);input.setContentDescription(title);input.setTextColor(FluxSftpUi.TEXT);input.setHintTextColor(FluxSftpUi.MUTED);input.setTextSize(15);input.setBackground(FluxSftpUi.shape(activity,FluxSftpUi.BG,12));input.setPadding(dp(12),0,dp(12),0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(4);lp.bottomMargin=dp(6);card.addView(input,lp);return input;}
+    private EditText editorNumber(LinearLayout card,String title,int value){EditText input=editorField(card,title,String.valueOf(value),2);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});return input;}
     private void edit(JSONArray profiles,int index) {
-        JSONObject p=index<0?new JSONObject():profiles.optJSONObject(index); if(p==null)return;
-        LinearLayout form=new LinearLayout(activity); form.setOrientation(LinearLayout.VERTICAL); int pad=Math.round(20*activity.getResources().getDisplayMetrics().density); form.setPadding(pad,pad,pad,pad);
-        EditText name=field(form,"Название",p.optString("name"),1);
-        EditText host=field(form,"Адрес сервера",p.optString("host"),17);
-        EditText port=field(form,"Порт",String.valueOf(p.optInt("port",22)),2);
-        EditText user=field(form,"Пользователь",p.optString("user"),1);
+        JSONObject p=index<0?FluxSshDefaults.newProfile(activity):profiles.optJSONObject(index); if(p==null)return;
+        LinearLayout form=new LinearLayout(activity);FluxSftpUi.form(activity,form);
+        LinearLayout server=FluxSftpUi.card(activity,form);editorHeading(server,tr("Подключение","Connection"));
+        EditText name=editorField(server,tr("Название профиля","Profile name"),p.optString("name"),1);
+        EditText host=editorField(server,tr("Адрес сервера","Server address"),p.optString("host"),17);
+        LinearLayout endpointRow=editorRow(server);
+        EditText user=editorField(editorColumn(endpointRow,2,8),tr("Пользователь","Username"),p.optString("user"),1);
+        EditText port=editorField(editorColumn(endpointRow,1,0),tr("Порт","Port"),String.valueOf(p.optInt("port",22)),2);
+        LinearLayout authCard=FluxSftpUi.card(activity,form);editorHeading(authCard,tr("Авторизация","Authentication"));
         java.util.ArrayList<String> keys=new java.util.ArrayList<>(); keys.add("");
         File dir=new File(activity.getFilesDir(),"home/.ssh");
         String[] names=dir.list();
         if(names!=null){for(String candidate:names){File f=identityFile(candidate);if(f!=null && FluxSshKeyImport.isOpenSshKey(f) && !keys.contains(candidate))keys.add(candidate);}java.util.Arrays.sort(names);for(String pub:names){if(pub.endsWith(".pub")){String candidate=pub.substring(0,pub.length()-4);if(identityFile(candidate)!=null && !keys.contains(candidate))keys.add(candidate);}}}
         String selected=p.optString("identity","");
         if(!keys.contains(selected))keys.add(selected);
-        java.util.ArrayList<String> labels=new java.util.ArrayList<>(keys);labels.set(0,"По умолчанию");
-        TextView keyLabel=new TextView(activity);keyLabel.setText("SSH-ключ");form.addView(keyLabel);
-        Spinner identity=new Spinner(activity);ArrayAdapter<String> adapter=new ArrayAdapter<>(activity,android.R.layout.simple_spinner_item,labels);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);identity.setAdapter(adapter);identity.setSelection(keys.indexOf(selected));form.addView(identity);
-        CheckBox persistent=new CheckBox(activity);persistent.setText(tr("Восстановление через tmux","Restore via tmux"));persistent.setChecked(p.optBoolean("persistent"));form.addView(persistent);
-        TextView advanced=new TextView(activity);advanced.setText(tr("Расширенные настройки SSH","Advanced SSH settings"));advanced.setTypeface(null,1);advanced.setTextSize(17);advanced.setPadding(0,dp(20),0,dp(4));form.addView(advanced);
-        EditText retries=numberOption(form,tr("Попытки переподключения (0–10)","Reconnect attempts (0–10)"),sshOption(p,"retries",5,0,10));
+String selectedJump=p.optString("jump_identity");if(!keys.contains(selectedJump))keys.add(selectedJump);
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>(keys);labels.set(0,tr("Не выбран / все ключи агента","None / all agent keys"));
+        AuthSelector targetAuth=new AuthSelector(authCard,FluxSshAuthMode.forRole(p,"target"));
+        Spinner identity=new Spinner(activity);ArrayAdapter<String> adapter=FluxSftpUi.adapter(activity,labels);identity.setAdapter(adapter);identity.setSelection(keys.indexOf(selected));FluxSftpUi.spinner(activity,authCard,identity);
+        TextView targetAgentHint=FluxSftpUi.label(activity,tr("Используются ключи локального SSH-агента","Uses local SSH agent identities"),12,FluxSftpUi.MUTED);authCard.addView(targetAgentHint);
+        FluxSshProfileCredentials.PasswordField targetPassword=new FluxSshProfileCredentials.PasswordField(activity,authCard,p,"target",tr("Пароль сервера","Server password"),tr("Запомнить пароль сервера","Remember server password"),tr("Пароль сохранён — оставьте пустым","Password saved — leave blank"),tr("Введите новый пароль","Enter new password"),tr("Пароль недоступен — замените или удалите","Password unavailable — replace or remove"));
+        CheckBox persistent=new CheckBox(activity);persistent.setText(tr("Восстановление соединения и истории","Restore connection and history"));persistent.setChecked(p.optBoolean("persistent",index<0));
+        LinearLayout advancedCard=FluxSftpUi.card(activity,form);LinearLayout settings=new LinearLayout(activity);settings.setOrientation(1);
+        TextView advanced=FluxSftpUi.action(activity,tr("Расширенные настройки  +","Advanced settings  +"),()->{});advancedCard.addView(advanced);advancedCard.addView(settings);settings.setVisibility(android.view.View.GONE);
+        advanced.setOnClickListener(v->{boolean open=settings.getVisibility()!=android.view.View.VISIBLE;settings.setVisibility(open?android.view.View.VISIBLE:android.view.View.GONE);advanced.setText(open?tr("Расширенные настройки  −","Advanced settings  −"):tr("Расширенные настройки  +","Advanced settings  +"));});editorCheck(settings,persistent);
+        EditText retries=editorNumber(settings,tr("Попытки переподключения (0–10)","Reconnect attempts (0–10)"),sshOption(p,"retries",5,0,10));
         retries.setEnabled(persistent.isChecked());persistent.setOnCheckedChangeListener((v,checked)->retries.setEnabled(checked));
-        TextView retryHint=new TextView(activity);retryHint.setText(tr("0 — без автоматических повторов. Только для tmux.","0 disables automatic retries. Applies to tmux only."));retryHint.setTextSize(12);form.addView(retryHint);
-        EditText keepalive=numberOption(form,tr("KeepAlive, сек. (5–120)","KeepAlive, sec. (5–120)"),sshOption(p,"keepalive",30,5,120));
-        EditText timeout=numberOption(form,tr("Тайм-аут подключения, сек. (3–60)","Connect timeout, sec. (3–60)"),sshOption(p,"connect_timeout",10,3,60));
-        TextView security=new TextView(activity);security.setText(tr("Проверка ключа сервера обязательна. Пароли не сохраняются.","Host key verification is mandatory. Passwords are not stored."));security.setTextColor(0xFF34D399);security.setTextSize(12);security.setPadding(0,dp(16),0,0);form.addView(security);
-        ScrollView scroll=new ScrollView(activity); scroll.addView(form);
-        AlertDialog dialog=new AlertDialog.Builder(activity, com.termux.R.style.FluxShell_Dialog).setTitle("Профиль SSH").setView(scroll).setPositiveButton("Сохранить",null).setNegativeButton("Отмена",null).create();
-        dialog.show(); dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        TextView retryHint=new TextView(activity);retryHint.setText(tr("0 — без автоматических повторов. Только для tmux.","0 disables automatic retries. Applies to tmux only."));retryHint.setTextSize(12);retryHint.setTextColor(FluxSftpUi.MUTED);settings.addView(retryHint);
+        EditText keepalive=editorNumber(settings,tr("KeepAlive, сек. (5–120)","KeepAlive, sec. (5–120)"),sshOption(p,"keepalive",30,5,120));
+        EditText timeout=editorNumber(settings,tr("Тайм-аут подключения, сек. (3–60)","Connect timeout, sec. (3–60)"),sshOption(p,"connect_timeout",10,3,60));
+        LinearLayout jumpCard=FluxSftpUi.card(activity,form);editorHeading(jumpCard,"ProxyJump");CheckBox jumpEnabled=new CheckBox(activity);jumpEnabled.setText(tr("Подключение через ProxyJump","Connect via ProxyJump"));jumpEnabled.setChecked(p.optBoolean("jump_enabled"));editorCheck(jumpCard,jumpEnabled);LinearLayout jumpDetails=new LinearLayout(activity);jumpDetails.setOrientation(1);jumpCard.addView(jumpDetails);
+EditText jumpHost=editorField(jumpDetails,tr("Адрес посредника","Jump host"),p.optString("jump_host"),17);
+LinearLayout jumpRow=editorRow(jumpDetails);
+EditText jumpUser=editorField(editorColumn(jumpRow,2,8),tr("Пользователь","Username"),p.optString("jump_user"),1);
+EditText jumpPort=editorField(editorColumn(jumpRow,1,0),tr("Порт","Port"),String.valueOf(p.optInt("jump_port",22)),2);
+AuthSelector jumpAuth=new AuthSelector(jumpDetails,FluxSshAuthMode.forRole(p,"jump"));TextView jl=new TextView(activity);jl.setText(tr("Ключ посредника","Jump key"));jl.setTextColor(FluxSftpUi.MUTED);jumpDetails.addView(jl);Spinner jumpIdentity=new Spinner(activity);jumpIdentity.setAdapter(adapter);jumpIdentity.setSelection(keys.indexOf(selectedJump));FluxSftpUi.spinner(activity,jumpDetails,jumpIdentity);
+        FluxSshProfileCredentials.PasswordField jumpPassword=new FluxSshProfileCredentials.PasswordField(activity,jumpDetails,p,"jump",tr("Пароль посредника","Jump password"),tr("Запомнить пароль посредника","Remember jump password"),tr("Пароль сохранён — оставьте пустым","Password saved — leave blank"),tr("Введите пароль посредника","Enter jump password"),tr("Пароль недоступен — замените или удалите","Password unavailable — replace or remove"));
+        Runnable refreshPasswords=()->{
+            boolean supported=android.os.Build.VERSION.SDK_INT>=23;
+            int ti=Math.max(0,identity.getSelectedItemPosition()),ji=Math.max(0,jumpIdentity.getSelectedItemPosition());
+            identity.setVisibility(targetAuth.password()?android.view.View.GONE:android.view.View.VISIBLE);
+            targetAgentHint.setVisibility(targetAuth.agent()?android.view.View.VISIBLE:android.view.View.GONE);
+            targetPassword.mode(targetAuth.password()?"":keys.get(ti),supported&&!targetAuth.agent()&&(targetAuth.password()||ti>0));
+            jumpIdentity.setVisibility(jumpAuth.password()?android.view.View.GONE:android.view.View.VISIBLE);jl.setVisibility(jumpAuth.password()?android.view.View.GONE:android.view.View.VISIBLE);
+            jumpPassword.mode(jumpAuth.password()?"":keys.get(ji),supported&&jumpEnabled.isChecked()&&!jumpAuth.agent()&&(jumpAuth.password()||ji>0));
+            jumpDetails.setVisibility(jumpEnabled.isChecked()?android.view.View.VISIBLE:android.view.View.GONE);
+        };
+        android.widget.AdapterView.OnItemSelectedListener passwordSelection=new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,android.view.View view,int position,long id){refreshPasswords.run();}public void onNothingSelected(android.widget.AdapterView<?> parent){refreshPasswords.run();}};
+        identity.setOnItemSelectedListener(passwordSelection);jumpIdentity.setOnItemSelectedListener(passwordSelection);targetAuth.changed=refreshPasswords;jumpAuth.changed=refreshPasswords;jumpEnabled.setOnCheckedChangeListener((v,c)->refreshPasswords.run());refreshPasswords.run();
+form.removeView(advancedCard);form.addView(advancedCard);TextView security=new TextView(activity);security.setText(tr("Пароли хранятся в зашифрованном виде. Проверка ключей обязательна. Сохранённые пароли используются для SSH, SFTP и Workspace.","Passwords are encrypted. Host key verification is mandatory. Saved passwords are used for SSH, SFTP and Workspace."));security.setTextColor(0xFF34D399);security.setTextSize(12);security.setPadding(0,dp(16),0,0);form.addView(security);
+        ScrollView scroll=FluxSftpUi.scroll(activity,form);
+        AlertDialog dialog=new FluxSftpUi.StyledBuilder(activity).setTitle(index<0?tr("Новый SSH-профиль","New SSH profile"):tr("Редактирование профиля","Edit profile")).setView(scroll).setPositiveButton("Сохранить",null).setNegativeButton("Отмена",null).create();
+
+        dialog.setOnDismissListener(v->{targetPassword.clear();jumpPassword.clear();});
+        dialog.show();FluxSftpUi.style(activity,dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try {
                 String n=name.getText().toString().trim(),h=host.getText().toString().trim(),u=user.getText().toString().trim(); int pr=Integer.parseInt(port.getText().toString().trim());
                 if(!valid(n,h,u,pr)){message("Проверьте название, адрес, пользователя и порт");return;}
-                JSONObject item=new JSONObject(p.toString()).put("name",n).put("host",h).put("user",u).put("port",pr).put("persistent",persistent.isChecked());
-                String chosen=keys.get(identity.getSelectedItemPosition());
+                JSONObject item=new JSONObject(p.toString()).put("name",n).put("host",h).put("user",u).put("port",pr).put("persistent",persistent.isChecked()).put("native_tmux",persistent.isChecked());
+                String chosen=targetAuth.password()?"":keys.get(Math.max(0,identity.getSelectedItemPosition()));
+                if(!FluxSshAuthMode.valid(targetAuth.selected,chosen)){message(tr("Выберите SSH-ключ","Select an SSH key"));return;}
                 if(!chosen.isEmpty() && identityFile(chosen)==null){message("Выбранный ключ недоступен");return;}
                 int retryCount=Integer.parseInt(retries.getText().toString().trim()),keepaliveSeconds=Integer.parseInt(keepalive.getText().toString().trim()),timeoutSeconds=Integer.parseInt(timeout.getText().toString().trim());
                 if(retryCount<0||retryCount>10||keepaliveSeconds<5||keepaliveSeconds>120||timeoutSeconds<3||timeoutSeconds>60){message(tr("Проверьте диапазоны настроек SSH","Check SSH settings ranges"));return;}
                 item.put("retries",retryCount).put("keepalive",keepaliveSeconds).put("connect_timeout",timeoutSeconds);
-                item.put("identity",chosen);
-                JSONArray updated=new JSONArray(profiles.toString());
+                item.put("identity",chosen).put("auth_mode",targetAuth.selected).put("use_agent",targetAuth.agent());
+String jh=jumpHost.getText().toString().trim(),ju=jumpUser.getText().toString().trim();int jp=jumpEnabled.isChecked()?Integer.parseInt(jumpPort.getText().toString().trim()):22;
+if(jumpEnabled.isChecked()&&!valid("ProxyJump",jh,ju,jp)){message(tr("Проверьте настройки посредника","Check jump host settings"));return;}
+item.put("jump_enabled",jumpEnabled.isChecked()).put("jump_host",jh).put("jump_user",ju).put("jump_port",jp);
+                String jk=jumpAuth.password()?"":keys.get(Math.max(0,jumpIdentity.getSelectedItemPosition()));if(jumpEnabled.isChecked()&&!FluxSshAuthMode.valid(jumpAuth.selected,jk)){message(tr("Выберите SSH-ключ посредника","Select a jump key"));return;}if(jumpEnabled.isChecked()&&!jk.isEmpty()&&identityFile(jk)==null){message(tr("Ключ посредника недоступен","Jump key unavailable"));return;}item.put("jump_identity",jk).put("jump_auth_mode",jumpAuth.selected);
+JSONArray updated=new JSONArray(profiles.toString());
                 if(index<0)updated.put(item);else updated.put(index,item);
-                if(save(updated)){dialog.dismiss();show();}
+                boolean sameRoute=FluxSshProfileCredentials.route(p).equals(FluxSshProfileCredentials.route(item));
+                String passwordError=tr("Введите новый пароль и включите сохранение либо очистите поле и отключите сохранение","Enter a new password and enable saving, or clear the field and disable saving");
+                if(!targetPassword.validate(item,sameRoute,passwordError)||!jumpPassword.validate(item,sameRoute,passwordError))return;
+                boolean rotate;
+                try{rotate=FluxSshProfileCredentials.stageEditor(activity,p,item,targetPassword,jumpPassword);}catch(Exception e){message(tr("Ошибка защищённого хранилища. Профиль не изменён","Secure storage error. Profile unchanged"));return;}
+                if(save(updated)){if(index>=0&&rotate&&!FluxSshProfileCredentials.retire(activity,p))message(tr("Не удалось удалить старые зашифрованные записи","Could not remove old encrypted records"));dialog.dismiss();show();}
+                else if(rotate&&!FluxSshProfileCredentials.retire(activity,item))message(tr("Ошибка удаления временных записей","Temporary credential cleanup failed"));
             }catch(Exception e){message("Некорректные данные профиля");}
         });
     }
@@ -209,7 +316,7 @@ final class FluxSshProfiles {
     void showRecent(){
         java.util.ArrayList<JSONObject> items=recentProfiles();
         if(items.isEmpty()){
-            new AlertDialog.Builder(activity,com.termux.R.style.FluxShell_Dialog).setTitle("Недавние подключения").setMessage("Здесь появятся последние запущенные SSH-сессии").setPositiveButton("SSH-серверы",(d,w)->show()).setNegativeButton("Закрыть",null).show();
+            new FluxSftpUi.StyledBuilder(activity).setTitle("Недавние подключения").setMessage("Здесь появятся последние запущенные SSH-сессии").setPositiveButton("SSH-серверы",(d,w)->show()).setNegativeButton("Закрыть",null).show();
             return;
         }
         int count=Math.min(items.size(),10);
@@ -219,31 +326,46 @@ final class FluxSshProfiles {
             JSONObject p=items.get(i);
             labels[i]=p.optString("name")+" — "+p.optString("host")+":"+p.optInt("port")+"\n"+format.format(new java.util.Date(lastOpened(p)));
         }
-        new AlertDialog.Builder(activity,com.termux.R.style.FluxShell_Dialog).setTitle("Недавние подключения").setItems(labels,(d,i)->connect(items.get(i))).setPositiveButton("Все серверы",(d,w)->show()).setNegativeButton("Закрыть",null).show();
+        new FluxSftpUi.StyledBuilder(activity).setTitle("Недавние подключения").setItems(labels,(d,i)->connect(items.get(i))).setPositiveButton("Все серверы",(d,w)->show()).setNegativeButton("Закрыть",null).show();
     }
 
     void showSftp() {
         try {
             JSONArray profiles=new JSONArray(prefs.getString("profiles","[]"));
             if(profiles.length()==0){
-                new AlertDialog.Builder(activity, com.termux.R.style.FluxShell_Dialog).setTitle("SFTP").setMessage("Сначала добавьте SSH-сервер").setPositiveButton("Добавить",(d,w)->edit(profiles,-1)).setNegativeButton("Отмена",null).show();
+                new FluxSftpUi.StyledBuilder(activity).setTitle("SFTP").setMessage("Сначала добавьте SSH-сервер").setPositiveButton("Добавить",(d,w)->edit(profiles,-1)).setNegativeButton("Отмена",null).show();
                 return;
             }
-            String[] labels=new String[profiles.length()];
-            for(int i=0;i<labels.length;i++){
-                JSONObject p=profiles.getJSONObject(i);
-                labels[i]=p.getString("name")+" — "+p.getString("host")+":"+p.getInt("port");
-            }
-            new AlertDialog.Builder(activity, com.termux.R.style.FluxShell_Dialog).setTitle("SFTP — выберите сервер").setItems(labels,(d,i)->connectSftp(profiles.optJSONObject(i))).setNegativeButton("Закрыть",null).show();
+            showServerCards(profiles,"SFTP",-2);
         }catch(Exception e){message("Не удалось прочитать профили SSH");}
     }
 
-    private void connectSftp(JSONObject p){
-        if(p==null)return;
-        new AlertDialog.Builder(activity,com.termux.R.style.FluxShell_Dialog)
-            .setTitle("SFTP")
-            .setItems(new String[]{tr("Графический менеджер","Graphical manager"),tr("Консольный режим","Terminal mode")},(d,w)->{
-                if(w==1){connectSftpConsole(p);return;}
+    void showWorkspace(int tab){
+        if(tab< -1||tab>3)throw new IllegalArgumentException("Invalid workspace tab");
+        try{JSONArray profiles=new JSONArray(prefs.getString("profiles","[]"));String title=tab==0?tr("Мониторинг","Monitoring"):tab==1?tr("Контейнеры","Containers"):tab==3?tr("Tmux-сессии","Tmux sessions"):tr("Редактор кода","Code editor");
+        if(profiles.length()==0){new FluxSftpUi.StyledBuilder(activity).setTitle(title).setMessage(tr("Сначала добавьте SSH-сервер","Add an SSH server first")).setPositiveButton(tr("Добавить","Add"),(d,i)->edit(profiles,-1)).setNegativeButton(tr("Отмена","Cancel"),null).show();return;}
+        showServerCards(profiles,title,tab);
+        }catch(Exception e){message(tr("Не удалось прочитать профили SSH","Cannot read SSH profiles"));}
+    }
+    private void showServerCards(JSONArray profiles,String title,int tab)throws org.json.JSONException{
+        LinearLayout body=new LinearLayout(activity);FluxSftpUi.form(activity,body);
+        TextView subtitle=FluxSftpUi.label(activity,tr("Выберите SSH-сервер","Choose SSH server"),14,FluxSftpUi.MUTED);subtitle.setPadding(0,0,0,dp(12));body.addView(subtitle);
+        AlertDialog dialog=new FluxSftpUi.StyledBuilder(activity).setTitle(title).setView(FluxSftpUi.scroll(activity,body)).setNegativeButton(tr("Отмена","Cancel"),null).create();
+        for(int i=0;i<profiles.length();i++){
+            JSONObject profile=profiles.getJSONObject(i);LinearLayout tile=FluxSftpUi.card(activity,body);tile.setOrientation(LinearLayout.HORIZONTAL);tile.setGravity(android.view.Gravity.CENTER_VERTICAL);tile.setBackground(FluxSftpUi.ripple(activity,FluxSftpUi.SURFACE));tile.setFocusable(true);
+            android.widget.ImageView icon=FluxSftpUi.image(activity,com.termux.R.drawable.ic_flux_ui_server,FluxSftpUi.ACCENT);icon.setBackground(FluxSftpUi.shape(activity,0xFF20352F,12));icon.setPadding(dp(10),dp(10),dp(10),dp(10));tile.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));
+            LinearLayout info=new LinearLayout(activity);info.setOrientation(1);info.setPadding(dp(12),0,dp(6),0);TextView profileName=FluxSftpUi.label(activity,profile.optString("name"),15,FluxSftpUi.TEXT);profileName.setTypeface(null,android.graphics.Typeface.BOLD);profileName.setMaxLines(2);info.addView(profileName);
+            TextView address=FluxSftpUi.label(activity,profile.optString("host")+":"+profile.optInt("port",22),12,FluxSftpUi.MUTED);address.setPadding(0,dp(4),0,0);info.addView(address);
+            if(profile.optBoolean("jump_enabled")){TextView route=FluxSftpUi.label(activity,"ProxyJump",11,FluxSftpUi.ACCENT);route.setPadding(0,dp(4),0,0);info.addView(route);}
+            tile.addView(info,new LinearLayout.LayoutParams(0,-2,1));tile.addView(FluxSftpUi.label(activity,"›",22,FluxSftpUi.MUTED));tile.setOnClickListener(v->{dialog.dismiss();if(tab==-2)connectSftp(profile);else connectGraphical(profile,tab);});
+        }
+        dialog.show();FluxSftpUi.style(activity,dialog);
+    }
+
+    private void connectSftp(JSONObject p){if(p==null)return;FluxSftpUi.mode(activity,(d,w)->{if(w==1)connectSftpConsole(p);else connectGraphical(p,-1);});}
+    private void connectGraphical(JSONObject p,int workspaceTab){connectGraphical(p,workspaceTab,true);}
+    private void connectGraphical(JSONObject p,int workspaceTab,boolean allowSaved){if(p==null)return;
+String jump=jumpSpec(p);if(jump==null){message(tr("Некорректный посредник","Invalid jump host"));return;}
                 String host=p.optString("host"),user=p.optString("user"),name=p.optString("name");
                 int port=p.optInt("port",-1);
                 if(!valid(name,host,user,port)){message(tr("Некорректный профиль","Invalid profile"));return;}
@@ -251,10 +373,11 @@ final class FluxSshProfiles {
                 if(!identity.isEmpty()){key=identityFile(identity);if(key==null){message(tr("SSH-ключ недоступен","SSH key unavailable"));return;}}
                 File known=new File(activity.getFilesDir(),"home/.ssh/known_hosts");
                 if(!known.isFile()||!known.canRead()){message(tr("Сначала проверьте ключ сервера через обычный SSH","Verify the server host key through standard SSH first"));return;}
-                new FluxSftpBrowser(activity,name,host,user,port,sshOption(p,"keepalive",30,5,120),sshOption(p,"connect_timeout",10,3,60),known,key).authenticate();
-            }).setNegativeButton(tr("Отмена","Cancel"),null).show();
+                String jk=p.optString("jump_identity");File jumpKey=jump.isEmpty()||jk.isEmpty()?null:identityFile(jk);if(!jump.isEmpty()&&!jk.isEmpty()&&jumpKey==null){message(tr("Ключ посредника недоступен","Jump key unavailable"));return;}
+chooseSftpAuthentication(p,name,host,user,port,sshOption(p,"keepalive",30,5,120),sshOption(p,"connect_timeout",10,3,60),known,key,jump.isEmpty()?null:p.optString("jump_host"),p.optString("jump_user"),p.optInt("jump_port",22),jumpKey,jump.isEmpty()?null:jumpAlias(user+"@"+host,port,jump),FluxSshAuthMode.agent(p,"target")?new File(agentSocket()):null,!jump.isEmpty()&&FluxSshAuthMode.agent(p,"jump")?new File(agentSocket()):null,workspaceTab,allowSaved);
     }
-    private void connectSftpConsole(JSONObject p) {
+    private void connectSftpConsole(JSONObject p){connectSftpConsole(p,true);}
+    private void connectSftpConsole(JSONObject p,boolean allowSaved) {
         if(p==null)return;
         String name=p.optString("name"),host=p.optString("host"),user=p.optString("user");
         int port=p.optInt("port",-1);
@@ -269,9 +392,21 @@ final class FluxSshProfiles {
             if(key==null){message("SSH-ключ недоступен");return;}
             args.add("-o");args.add("IdentitiesOnly=yes");args.add("-i");args.add(key.getAbsolutePath());
         }
-        args.add(user+"@"+host);
+        String jump=jumpSpec(p);if(jump==null){message("Invalid ProxyJump");return;}
+if(!jump.isEmpty()){String jk=p.optString("jump_identity");File jumpKey=jk.isEmpty()?null:identityFile(jk);if(!jk.isEmpty()&&jumpKey==null){message(tr("Ключ посредника недоступен","Jump key unavailable"));return;}args.set(args.indexOf("StrictHostKeyChecking=ask"),"StrictHostKeyChecking=yes");String proxy="ssh "+(p.optBoolean("use_agent")?"-o IdentityAgent="+agentSocket()+" ":"")+(jumpKey==null?"":"-o IdentitiesOnly=yes -i "+jumpKey.getAbsolutePath()+" ")+"-F /dev/null -a -o ForwardAgent=no -o StrictHostKeyChecking=yes -o PermitLocalCommand=no -o ConnectTimeout=10 -p "+p.optInt("jump_port",22)+" -l "+p.optString("jump_user")+" -W "+host+":"+port+" "+p.optString("jump_host");args.addAll(java.util.Arrays.asList("-F","/dev/null","-o","ForwardAgent=no","-o","HostKeyAlias="+jumpAlias(user+"@"+host,port,jump),"-o","ProxyCommand="+proxy));}
+args.addAll(java.util.Arrays.asList("-o","ForwardAgent=no"));if(p.optBoolean("use_agent"))args.addAll(java.util.Arrays.asList("-o","IdentityAgent="+agentSocket()));args.add(user+"@"+host);
+        FluxSshAskpassLaunch.Prepared automatic=null;
+        if(allowSaved||FluxSshAuthMode.explicit(p)){
+            try{
+                File key=identity.isEmpty()?null:identityFile(identity);
+                File jumpKey=jump.isEmpty()||p.optString("jump_identity").isEmpty()?null:identityFile(p.optString("jump_identity"));
+                String alias=jump.isEmpty()?null:jumpAlias(user+"@"+host,port,jump);
+                automatic=FluxSshAskpassLaunch.prepareSftp(activity,p,new File(executable.getParentFile(),"ssh"),key,jumpKey,alias,sshOption(p,"keepalive",30,5,120),sshOption(p,"connect_timeout",10,3,60),allowSaved);
+            }catch(Exception error){message(tr("Автоавторизация SFTP недоступна. Используйте ручное подключение.","SFTP automatic authentication unavailable. Use manual connection."));return;}
+        }
         activity.getDrawer().closeDrawers();
-        activity.getTermuxTerminalSessionClient().addNewCommandSession(executable.getAbsolutePath(),args.toArray(new String[0]),false,"SFTP: "+name);
+        com.termux.terminal.TerminalSession launched=activity.getTermuxTerminalSessionClient().addNewCommandSession(automatic==null?executable.getAbsolutePath():automatic.executable.getAbsolutePath(),automatic==null?args.toArray(new String[0]):automatic.arguments,false,"SFTP: "+name,null);
+        if(automatic!=null)FluxSshAskpassLaunch.bind(launched,automatic);
     }
 
     void reconnectFinished(com.termux.terminal.TerminalSession session){
@@ -280,13 +415,28 @@ final class FluxSshProfiles {
         if(snapshot==null){message(tr("Сессия ещё работает","Session is still running"));return;}
         try{connect(new JSONObject(snapshot));}catch(JSONException e){message(tr("Профиль подключения недоступен","Connection profile unavailable"));}
     }
-    private void connect(JSONObject p) {
+    private String agentSocket(){return new File(activity.getFilesDir(),"home/.ssh/fluxshell-agent/agent.sock").getAbsolutePath();}
+    private boolean agentWrapperReady(File f){try(java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader(f))){String l;while((l=r.readLine())!=null)if(l.contains("--agent) agent=1; shift;;"))return true;}catch(java.io.IOException e){}return false;}
+    private String jumpSpec(JSONObject p){if(!p.optBoolean("jump_enabled"))return "";String h=p.optString("jump_host"),u=p.optString("jump_user");int port=p.optInt("jump_port",22);return valid("ProxyJump",h,u,port)?u+"@"+h+":"+port:null;}
+private String jumpAlias(String target,int port,String jump){try{return "flux-jump-"+android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest((jump+"|"+target+":"+port).getBytes(java.nio.charset.StandardCharsets.UTF_8)),11);}catch(java.security.NoSuchAlgorithmException e){throw new IllegalStateException(e);}}
+private boolean nativeWrapperReady(File f){
+        if(!f.canExecute()||f.length()>32768)return false;
+        boolean option=false,begin=false,end=false,foreground=false;
+        try(java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader(f))){String l;while((l=r.readLine())!=null){option|=l.contains("--native-tmux");begin|=l.contains("native_marker BEGIN");end|=l.contains("native_marker END");foreground|=l.contains("timeout --foreground");}}catch(java.io.IOException e){return false;}
+        return option&&begin&&end&&foreground;
+    }
+private void connect(JSONObject p){connect(p,true);}
+private void connect(JSONObject p,boolean allowSavedCredentials) {
         String name=p.optString("name"),host=p.optString("host"),user=p.optString("user"); int port=p.optInt("port",-1);
         if(!valid(name,host,user,port)){message("Некорректный профиль SSH");return;}
         if(activity.getTermuxService()==null || activity.getTermuxTerminalSessionClient()==null){message("Терминал ещё не готов");return;}
         boolean persistent=p.optBoolean("persistent");
+        boolean nativeTmux=persistent;
+        final String boundProfile;
+        try{boundProfile=new JSONObject(p.toString()).put("native_tmux",nativeTmux).toString();}catch(org.json.JSONException e){message(tr("Некорректный профиль SSH","Invalid SSH profile"));return;}
+String jump=jumpSpec(p);if(jump==null){message(tr("Некорректный посредник","Invalid jump host"));return;}
         int retryCount=sshOption(p,"retries",5,0,10),keepaliveSeconds=sshOption(p,"keepalive",30,5,120),timeoutSeconds=sshOption(p,"connect_timeout",10,3,60);
-        File executable=new File("/data/data/com.fluxshell/files/usr/bin",persistent?"flux-ssh":"ssh");
+        File executable=new File("/data/data/com.fluxshell/files/usr/bin",(persistent||!jump.isEmpty())?"flux-ssh":"ssh");
         if(!executable.canExecute()){message("Необходимо установить OpenSSH и flux-ssh");return;}
         String target=user+"@"+host;
         String[] args=persistent?new String[]{"--tmux",target,String.valueOf(port)}:new String[]{"-t","-o","StrictHostKeyChecking=ask","-o","ServerAliveInterval="+keepaliveSeconds,"-o","ServerAliveCountMax=3","-o","ConnectTimeout="+timeoutSeconds,"-p",String.valueOf(port),target};
@@ -297,8 +447,16 @@ final class FluxSshProfiles {
             if(persistent){args=new String[]{"--tmux","--identity",key.getAbsolutePath(),target,String.valueOf(port)};}
             else args=new String[]{"-t","-o","StrictHostKeyChecking=ask","-o","IdentitiesOnly=yes","-i",key.getAbsolutePath(),"-o","ServerAliveInterval="+keepaliveSeconds,"-o","ServerAliveCountMax=3","-o","ConnectTimeout="+timeoutSeconds,"-p",String.valueOf(port),target};
         }
+        if(!jump.isEmpty()){String jk=p.optString("jump_identity");File jumpKey=jk.isEmpty()?null:identityFile(jk);if(!jk.isEmpty()&&jumpKey==null){message(tr("Ключ посредника недоступен","Jump key unavailable"));return;}java.util.ArrayList<String> route=new java.util.ArrayList<>();if(persistent)route.add("--tmux");if(!identity.isEmpty()){route.add("--identity");route.add(identityFile(identity).getAbsolutePath());}if(!persistent)route.addAll(java.util.Arrays.asList("--retries","0","--keepalive",String.valueOf(keepaliveSeconds),"--connect-timeout",String.valueOf(timeoutSeconds)));if(jumpKey!=null)route.addAll(java.util.Arrays.asList("--jump-identity",jumpKey.getAbsolutePath()));route.addAll(java.util.Arrays.asList("--jump",jump,"--host-key-alias",jumpAlias(target,port,jump),target,String.valueOf(port)));args=route.toArray(new String[0]);}
+        boolean explicitAuth=FluxSshAuthMode.explicit(p);
+        if(explicitAuth){
+            if((FluxSshAuthMode.agent(p,"target")||(!jump.isEmpty()&&FluxSshAuthMode.agent(p,"jump")))&&!FluxSftpBrowser.agentAvailable(new File(agentSocket()))){message(tr("SSH-агент не запущен. Проверьте способ авторизации.","SSH agent unavailable. Check authentication method."));return;}
+            if(persistent||!jump.isEmpty()){java.util.ArrayList<String> aa=new java.util.ArrayList<>(java.util.Arrays.asList(args));aa.addAll(aa.size()-2,java.util.Arrays.asList("--target-auth",FluxSshAuthMode.forRole(p,"target")));if(!jump.isEmpty())aa.addAll(aa.size()-2,java.util.Arrays.asList("--jump-auth",FluxSshAuthMode.forRole(p,"jump")));args=aa.toArray(new String[0]);}
+        }else{
+if(p.optBoolean("use_agent")||(!persistent&&jump.isEmpty())){java.util.ArrayList<String> aa=new java.util.ArrayList<>(java.util.Arrays.asList(args));if(persistent||!jump.isEmpty()){aa.add(aa.size()-2,"--agent");}else{aa.addAll(0,java.util.Arrays.asList("-a","-o","ForwardAgent=no"));if(p.optBoolean("use_agent"))aa.addAll(0,java.util.Arrays.asList("-o","IdentityAgent="+agentSocket()));}args=aa.toArray(new String[0]);}
+        }
         if(persistent){
-            com.termux.terminal.TerminalSession existing=FluxSshStatus.findRunning(activity.getTermuxService(),target,port);
+            com.termux.terminal.TerminalSession existing=FluxSshStatus.findRunning(activity.getTermuxService(),target,port,p);
             if(existing!=null){
                 activity.getDrawer().closeDrawers();
                 activity.getTermuxTerminalSessionClient().setCurrentSession(existing);
@@ -306,7 +464,9 @@ final class FluxSshProfiles {
                 return;
             }
         }
-        if(persistent && !FluxPackageMigration.requireStatusSupport(activity)) return;
+        if((persistent||!jump.isEmpty()) && !FluxPackageMigration.requireStatusSupport(activity)) return;
+        if(p.optBoolean("use_agent")&&(persistent||!jump.isEmpty())&&!agentWrapperReady(executable)){message(tr("Требуется обновление flux-ssh","Update flux-ssh first"));return;}
+        if(nativeTmux&&!nativeWrapperReady(executable)){message(tr("Для Native tmux требуется обновление flux-ssh","Native tmux requires an updated flux-ssh"));return;}
         String stateId=null;
         if(persistent){
             java.util.ArrayList<String> configured=new java.util.ArrayList<>(java.util.Arrays.asList(args));
@@ -318,7 +478,51 @@ final class FluxSshProfiles {
             System.arraycopy(args,1,managed,3,args.length-1);
             args=managed;
         }
-        activity.getDrawer().closeDrawers(); com.termux.terminal.TerminalSession before=activity.getCurrentSession(); int countBefore=activity.getTermuxService().getTermuxSessionsSize(); activity.getTermuxTerminalSessionClient().addNewCommandSession(executable.getAbsolutePath(),args,false,name);
-        if(activity.getTermuxService()!=null&&activity.getTermuxService().getTermuxSessionsSize()>countBefore&&activity.getCurrentSession()!=null&&activity.getCurrentSession()!=before){prefs.edit().putLong(recentKey(p),System.currentTimeMillis()).apply(); if(stateId!=null){FluxSshStatus.bind(activity.getCurrentSession(),stateId,target,port,p.toString());activity.refreshFluxSshStatus();}}
+        FluxTmuxNegotiator nativeTransport=null;
+        if(nativeTmux){
+            String token=java.util.UUID.randomUUID().toString().replace("-","");
+            if(args.length==0||!args[0].equals("--tmux"))throw new IllegalStateException("Invalid native tmux arguments");
+            String[] nativeArgs=new String[args.length+1];nativeArgs[0]="--native-tmux";nativeArgs[1]=token;System.arraycopy(args,1,nativeArgs,2,args.length-1);args=nativeArgs;
+            nativeTransport=new FluxTmuxNegotiator(token);
+        }
+        FluxSshAskpassLaunch.Prepared automatic=null;
+        if(allowSavedCredentials||(!persistent&&explicitAuth)){
+            try{File savedKey=identity.isEmpty()?null:identityFile(identity),savedJumpKey=jump.isEmpty()||p.optString("jump_identity").isEmpty()?null:identityFile(p.optString("jump_identity"));String savedAlias=jump.isEmpty()?null:jumpAlias(target,port,jump);automatic=persistent?FluxSshAskpassLaunch.preparePersistent(activity,p,executable,args,savedKey,savedJumpKey,savedAlias):FluxSshAskpassLaunch.prepare(activity,p,new File(executable.getParentFile(),"ssh"),savedKey,savedJumpKey,savedAlias,keepaliveSeconds,timeoutSeconds,allowSavedCredentials);}
+            catch(Exception e){message(tr("Автоавторизация недоступна. Выберите подключение вручную","Automatic authentication unavailable. Choose manual connection"));return;}
+            if(automatic!=null){executable=automatic.executable;args=automatic.arguments;}
+        }
+        activity.getDrawer().closeDrawers(); com.termux.terminal.TerminalSession before=activity.getCurrentSession(); int countBefore=activity.getTermuxService().getTermuxSessionsSize(); com.termux.terminal.TerminalSession launched=activity.getTermuxTerminalSessionClient().addNewCommandSession(executable.getAbsolutePath(),args,false,name,nativeTransport);
+        if(automatic!=null)FluxSshAskpassLaunch.bind(launched,automatic);
+        if(activity.getTermuxService()!=null&&activity.getTermuxService().getTermuxSessionsSize()>countBefore&&activity.getCurrentSession()!=null&&activity.getCurrentSession()!=before){prefs.edit().putLong(recentKey(p),System.currentTimeMillis()).apply(); if(stateId!=null){FluxSshStatus.bind(activity.getCurrentSession(),stateId,target,port,boundProfile);activity.refreshFluxSshStatus();}}
     }
+ private void chooseSftpAuthentication(JSONObject profile,String name,String host,String user,int port,int keepalive,int timeout,File known,File key,String jumpHost,String jumpUser,int jumpPort,File jumpKey,String alias,File defaultAgent,File defaultJumpAgent,int workspaceTab,boolean allowSaved){
+  if((defaultAgent!=null&&!FluxSftpBrowser.agentAvailable(defaultAgent))||(defaultJumpAgent!=null&&!FluxSftpBrowser.agentAvailable(defaultJumpAgent))){
+   message(tr("SSH-агент не запущен. Выберите способ авторизации.","SSH agent is not running. Choose authentication method."));
+   if(!FluxSftpBrowser.agentAvailable(defaultAgent))defaultAgent=null;if(!FluxSftpBrowser.agentAvailable(defaultJumpAgent))defaultJumpAgent=null;allowSaved=false;
+  }
+  Runnable manual=()->chooseSftpAuthentication(profile,name,host,user,port,keepalive,timeout,known,key,jumpHost,jumpUser,jumpPort,jumpKey,alias,null,null,workspaceTab,false);
+  if(allowSaved){
+   FluxSftpBrowser browser=new FluxSftpBrowser(activity,name,host,user,port,keepalive,timeout,known,key,jumpHost,jumpUser,jumpPort,jumpKey,alias,defaultAgent).withJumpAgent(jumpHost==null?null:defaultJumpAgent).withWorkspaceTab(workspaceTab).withCredentialProfile(profile.toString()).withManualAuthentication(manual);
+   if(!browser.trySavedAuthentication())browser.authenticate();
+   return;
+  }
+  android.widget.LinearLayout form=new android.widget.LinearLayout(activity);form.setOrientation(1);form.setPadding(24,16,24,16);
+  android.widget.Spinner[] modes=new android.widget.Spinner[2];android.widget.Spinner[] selectors=new android.widget.Spinner[2];
+  java.util.ArrayList<File> files=new java.util.ArrayList<>();files.add(null);
+  if(key!=null)files.add(key);if(jumpKey!=null&&!files.contains(jumpKey))files.add(jumpKey);
+  File[] candidates=known.getParentFile().listFiles();
+  if(candidates!=null)for(File f:candidates){File candidate=identityFile(f.getName());if(candidate==null||!candidate.isFile()||files.contains(candidate))continue;try(java.io.FileInputStream in=new java.io.FileInputStream(candidate)){byte[] buf=new byte[80];int n=in.read(buf);if(n>0){String h=new String(buf,0,n,java.nio.charset.StandardCharsets.US_ASCII);if(h.startsWith("-----BEGIN ")&&h.contains("PRIVATE KEY-----")||h.startsWith("PuTTY-User-Key-File-"))files.add(candidate);}}catch(java.io.IOException ignored){}}
+  java.util.ArrayList<String> labels=new java.util.ArrayList<>();labels.add(tr("Не выбран / все ключи агента","None / all agent keys"));for(int i=1;i<files.size();i++)labels.add(files.get(i).getName());
+  File[] defaults={key,jumpKey};String[] hosts={user+"@"+host+":"+port,jumpUser+"@"+jumpHost+":"+jumpPort};
+  FluxSftpUi.form(activity,form);
+  for(int i=0;i<(jumpHost==null?1:2);i++){
+   final int index=i;android.widget.LinearLayout card=FluxSftpUi.card(activity,form);android.widget.TextView heading=FluxSftpUi.label(activity,i==0?tr("Конечный сервер","Target server"):tr("Промежуточный сервер","Jump server"),16,FluxSftpUi.ACCENT);heading.setTypeface(null,android.graphics.Typeface.BOLD);card.addView(heading);card.addView(FluxSftpUi.label(activity,hosts[i],13,FluxSftpUi.MUTED));card.addView(FluxSftpUi.label(activity,tr("Способ авторизации","Authentication method"),12,FluxSftpUi.TEXT));
+   modes[i]=new android.widget.Spinner(activity);modes[i].setAdapter(FluxSftpUi.adapter(activity,java.util.Arrays.asList(tr("Пароль сервера","Server password"),tr("SSH-ключ","SSH key"),"SSH Agent")));modes[i].setSelection((i==0?defaultAgent:defaultJumpAgent)!=null?2:defaults[i]!=null?1:0);FluxSftpUi.spinner(activity,card,modes[i]);
+   selectors[i]=new android.widget.Spinner(activity);selectors[i].setAdapter(FluxSftpUi.adapter(activity,labels));selectors[i].setSelection(Math.max(0,files.indexOf(defaults[i])));FluxSftpUi.spinner(activity,card,selectors[i]);selectors[i].setVisibility(modes[i].getSelectedItemPosition()==0?android.view.View.GONE:android.view.View.VISIBLE);
+   modes[i].setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,android.view.View view,int position,long id){selectors[index].setVisibility(position==0?android.view.View.GONE:android.view.View.VISIBLE);}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
+  }
+  form.addView(FluxSftpUi.label(activity,tr("Ключи серверов проверяются. Можно использовать сохранённые пароли профиля.","Host keys are verified. Saved profile passwords can be used."),12,FluxSftpUi.MUTED));
+  android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(form);
+  AlertDialog dialog=new FluxSftpUi.StyledBuilder(activity).setTitle(workspaceTab<0?tr("Авторизация SFTP","SFTP authentication"):tr("Авторизация SSH","SSH authentication")).setView(scroll).setNegativeButton(android.R.string.cancel,null).setPositiveButton(tr("Далее","Continue"),null).create();dialog.show();FluxSftpUi.style(activity,dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{int a=modes[0].getSelectedItemPosition();int b=jumpHost==null?0:modes[1].getSelectedItemPosition();File k=a==0?null:files.get(selectors[0].getSelectedItemPosition());File j=b==0?null:files.get(selectors[1].getSelectedItemPosition());if((a==1&&k==null)||(b==1&&j==null)){message(tr("Выберите SSH-ключ","Select an SSH key"));return;}File socket=new File(agentSocket());if((a==2||b==2)&&!FluxSftpBrowser.agentAvailable(socket)){message(tr("Сначала запустите SSH-агент или выберите пароль либо ключ","Start SSH agent or choose password or key"));return;}dialog.dismiss();new FluxSftpBrowser(activity,name,host,user,port,keepalive,timeout,known,k,jumpHost,jumpUser,jumpPort,j,alias,a==2?socket:null).withJumpAgent(b==2?socket:null).withWorkspaceTab(workspaceTab).withCredentialProfile(profile.toString()).withManualAuthentication(manual).authenticate();});
+ }
 }

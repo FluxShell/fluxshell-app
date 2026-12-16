@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="flux_update_menu">App updates</string>
+  <string name="flux_update_settings">FluxShell Updates</string>
+  <string name="flux_update_auto">Automatically check for updates</string>
+  <string name="flux_update_check">Check now</string>
+  <string name="flux_update_close">Close</string>
+  <string name="flux_update_checking">Checking for updates...</string>
+  <string name="flux_update_check_title">Update check</string>
+  <string name="flux_update_check_error">Unable to check for updates. Try again later.</string>
+  <string name="flux_update_latest">You are using the latest version.</string>
+  <string name="flux_update_download_install">Download and install</string>
+  <string name="flux_update_later">Later</string>
+  <string name="flux_update_permission">Installation permission</string>
+  <string name="flux_update_permission_text">Allow FluxShell to install its verified updates in Android settings.</string>
+  <string name="flux_update_open_settings">Open settings</string>
+  <string name="flux_update_cancel">Cancel</string>
+  <string name="flux_update_settings_error">Unable to open Android settings.</string>
+  <string name="flux_update_downloading">Downloading FluxShell</string>
+  <string name="flux_update_failed">Update failed</string>
+  <string name="flux_update_verify_error">Download or APK verification failed.</string>
+  <string name="flux_update_install_error">Unable to open Android installer.</string>
+  <string name="flux_update_available">A new version is available.\n\n%1$s</string>
+</resources>

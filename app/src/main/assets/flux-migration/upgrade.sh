@@ -1,7 +1,7 @@
 set -eu
 export LC_ALL=C
-target=1.46.0+really1.45.0-10
-expected=f6cc623e61132068e918399f12bc38458aab07f6faf8f29c8abcf8c72b5ebd83
+target=1.46.0+really1.45.0-17
+expected=b11fbea9b5aa8915a21576e2043705c7e5a37af1ef03afd1e8c3dd8b14817143
 fail(){ echo "[FluxShell] $*" >&2; exit 1; }
 [ "$#" -eq 1 ] || fail "Package path required"
 deb="$1"

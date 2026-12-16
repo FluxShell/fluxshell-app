@@ -73,7 +73,7 @@ public final class TerminalSession extends TerminalOutput {
     private final String mShellPath;
     private final String mCwd;
     private final String[] mArgs;
-    private final String[] mEnv;
+    private String[] mEnv;
     private final Integer mTranscriptRows;
 
 
@@ -92,6 +92,13 @@ public final class TerminalSession extends TerminalOutput {
      * @param client The {@link TerminalSessionClient} interface implementation to allow
      *               for communication between {@link TerminalSession} and its client.
      */
+    public synchronized boolean configureFluxNotify(String directory,String bin){
+        if(mEmulator!=null||mEnv==null)return false;
+        java.util.ArrayList<String> values=new java.util.ArrayList<>();boolean path=false;
+        for(String e:mEnv){if(e.startsWith("FLUX_NOTIFY_DIR="))continue;if(e.startsWith("PATH=")){if(!e.contains("/files/usr/bin"))return false;values.add("PATH="+bin+":"+e.substring(5));path=true;}else values.add(e);}
+        if(!path)return false;values.add("FLUX_NOTIFY_DIR="+directory);mEnv=values.toArray(new String[0]);return true;
+    }
+
     public void updateTerminalSessionClient(TerminalSessionClient client) {
         mClient = client;
 
@@ -106,6 +113,7 @@ public final class TerminalSession extends TerminalOutput {
         } else {
             JNI.setPtyWindowSize(mTerminalFileDescriptor, rows, columns, cellWidthPixels, cellHeightPixels);
             mEmulator.resize(columns, rows, cellWidthPixels, cellHeightPixels);
+            sendTransportResize(columns, rows);
         }
     }
 
@@ -120,9 +128,17 @@ public final class TerminalSession extends TerminalOutput {
      * @param columns The number of columns in the terminal window.
      * @param rows    The number of rows in the terminal window.
      */
+    private TerminalTransport mTransport;
+    private final Object mTransportWriteLock = new Object();
+    public void setTransport(TerminalTransport transport) {
+        if (mEmulator != null || mTransport != null || transport == null) throw new IllegalStateException();
+        mTransport = transport;
+    }
+
     public void initializeEmulator(int columns, int rows, int cellWidthPixels, int cellHeightPixels) {
         mEmulator = new TerminalEmulator(this, columns, rows, cellWidthPixels, cellHeightPixels, mTranscriptRows, mClient);
 
+        final TerminalTransport transport = mTransport;
         int[] processId = new int[1];
         mTerminalFileDescriptor = JNI.createSubprocess(mShellPath, mCwd, mArgs, mEnv, processId, rows, columns, cellWidthPixels, cellHeightPixels);
         mShellPid = processId[0];
@@ -137,12 +153,22 @@ public final class TerminalSession extends TerminalOutput {
                     final byte[] buffer = new byte[4096];
                     while (true) {
                         int read = termIn.read(buffer);
-                        if (read == -1) return;
-                        if (!mProcessToTerminalIOQueue.write(buffer, 0, read)) return;
-                        mMainThreadHandler.sendEmptyMessage(MSG_NEW_INPUT);
+                        if (read == -1) { if (transport != null) transport.finish(); return; }
+                        byte[] decoded = transport == null ? buffer : transport.receive(buffer, read);
+                        if (transport != null) {
+                            byte[] control = transport.drainControl();
+                            if (control.length > 0) synchronized (mTransportWriteLock) {
+                                if (!mTerminalToProcessIOQueue.write(control,0,control.length)) return;
+                            }
+                        }
+                        int length = transport == null ? read : decoded.length;
+                        for (int i=0; i<length; i+=4096) {
+                            if (!mProcessToTerminalIOQueue.write(decoded,i,Math.min(4096,length-i))) return;
+                            mMainThreadHandler.sendEmptyMessage(MSG_NEW_INPUT);
+                        }
                     }
                 } catch (Exception e) {
-                    // Ignore, just shutting down.
+                    if (transport != null) finishIfRunning();
                 }
             }
         }.start();
@@ -157,8 +183,8 @@ public final class TerminalSession extends TerminalOutput {
                         if (bytesToWrite == -1) return;
                         termOut.write(buffer, 0, bytesToWrite);
                     }
-                } catch (IOException e) {
-                    // Ignore.
+                } catch (IOException | RuntimeException e) {
+                    if (transport != null) finishIfRunning();
                 }
             }
         }.start();
@@ -171,12 +197,30 @@ public final class TerminalSession extends TerminalOutput {
             }
         }.start();
 
+        sendTransportResize(columns, rows);
+    }
+
+    private void sendTransportResize(int columns,int rows) {
+        if (mTransport == null || mShellPid <= 0) return;
+        synchronized (mTransportWriteLock) {
+            byte[] command=mTransport.resize(columns,rows);
+            if(command.length>0) mTerminalToProcessIOQueue.write(command,0,command.length);
+        }
     }
 
     /** Write data to the shell process. */
     @Override
     public void write(byte[] data, int offset, int count) {
-        if (mShellPid > 0) mTerminalToProcessIOQueue.write(data, offset, count);
+        if (mShellPid <= 0) return;
+        if (mTransport == null) { mTerminalToProcessIOQueue.write(data, offset, count); return; }
+        if (offset < 0 || count < 0 || offset > data.length-count) throw new IllegalArgumentException();
+        synchronized (mTransportWriteLock) {
+            for (int i=0;i<count;i+=512) {
+                byte[] chunk=java.util.Arrays.copyOfRange(data,offset+i,offset+i+Math.min(512,count-i));
+                byte[] encoded=mTransport.send(chunk,chunk.length);
+                if(encoded.length>0 && !mTerminalToProcessIOQueue.write(encoded,0,encoded.length)) return;
+            }
+        }
     }
 
     /** Write the Unicode code point to the terminal encoded in UTF-8. */
@@ -243,6 +287,8 @@ public final class TerminalSession extends TerminalOutput {
     }
 
     /** Cleanup resources when the process exits. */
+    private Runnable fluxExitListener;
+    public synchronized void setFluxExitListener(Runnable listener){if(isRunning())fluxExitListener=listener;}
     void cleanupResources(int exitStatus) {
         synchronized (this) {
             mShellPid = -1;
@@ -253,6 +299,9 @@ public final class TerminalSession extends TerminalOutput {
         mTerminalToProcessIOQueue.close();
         mProcessToTerminalIOQueue.close();
         JNI.close(mTerminalFileDescriptor);
+        Runnable listener;
+        synchronized(this){listener=fluxExitListener;fluxExitListener=null;}
+        if(listener!=null)try{listener.run();}catch(RuntimeException e){android.util.Log.w("FluxSession","Exit listener failed");}
     }
 
     @Override

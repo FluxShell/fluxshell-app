@@ -172,6 +172,7 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
 
     @Override
     public float onScale(float scale) {
+        if(!com.termux.app.FluxControlPrefs.pinch(mActivity))return 1f;
         if (scale < 0.9f || scale > 1.1f) {
             boolean increase = scale > 1.f;
             changeFontSize(increase);

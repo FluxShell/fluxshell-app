@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="flux_update_menu">Обновление приложения</string>
+  <string name="flux_update_settings">Обновления FluxShell</string>
+  <string name="flux_update_auto">Автоматически проверять обновления</string>
+  <string name="flux_update_check">Проверить обновления</string>
+  <string name="flux_update_close">Закрыть</string>
+  <string name="flux_update_checking">Проверяем обновления…</string>
+  <string name="flux_update_check_title">Проверка обновлений</string>
+  <string name="flux_update_check_error">Не удалось проверить обновления. Попробуйте позже.</string>
+  <string name="flux_update_latest">У вас установлена актуальная версия.</string>
+  <string name="flux_update_download_install">Скачать и установить</string>
+  <string name="flux_update_later">Позже</string>
+  <string name="flux_update_permission">Разрешение на установку</string>
+  <string name="flux_update_permission_text">Разрешите FluxShell устанавливать проверенные обновления в настройках Android.</string>
+  <string name="flux_update_open_settings">Открыть настройки</string>
+  <string name="flux_update_cancel">Отмена</string>
+  <string name="flux_update_settings_error">Не удалось открыть настройки Android.</string>
+  <string name="flux_update_downloading">Скачивание FluxShell</string>
+  <string name="flux_update_failed">Ошибка обновления</string>
+  <string name="flux_update_verify_error">Ошибка скачивания или проверки APK.</string>
+  <string name="flux_update_install_error">Не удалось открыть установщик Android.</string>
+  <string name="flux_update_available">Доступна новая версия.\n\n%1$s</string>
+</resources>

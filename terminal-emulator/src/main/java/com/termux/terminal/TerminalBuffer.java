@@ -209,6 +209,24 @@ public final class TerminalBuffer {
         return text.substring(x1 + 1, x2);
     }
 
+    public FluxTerminalSearch.Row fluxSearchRow(int row){
+        if(row < -mActiveTranscriptRows || row >= mScreenRows)return null;
+        TerminalRow line=mLines[externalToInternalRow(row)];
+        if(line==null)return new FluxTerminalSearch.Row("",false);
+        int end=line.getSpaceUsed();boolean wraps=line.mLineWrap;
+        if(!wraps)while(end>0&&line.mText[end-1]==32)end--;
+        return new FluxTerminalSearch.Row(new String(line.mText,0,end),wraps);
+    }
+    public FluxSearchSnapshot fluxSearchSnapshot(){
+        java.util.ArrayList<FluxTerminalSearch.Row> rows=new java.util.ArrayList<>();int chars=0;
+        for(int y=mScreenRows-1;y>=-mActiveTranscriptRows&&rows.size()<50000;y--){
+            FluxTerminalSearch.Row row=fluxSearchRow(y);if(chars+row.text.length()>4000000)break;
+            chars+=row.text.length();rows.add(row);
+        }
+        java.util.Collections.reverse(rows);
+        return new FluxSearchSnapshot(mScreenRows-rows.size(),mColumns,rows,rows.size()<mScreenRows+mActiveTranscriptRows);
+    }
+
     public int getActiveTranscriptRows() {
         return mActiveTranscriptRows;
     }

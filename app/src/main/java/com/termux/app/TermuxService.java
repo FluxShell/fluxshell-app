@@ -167,6 +167,8 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
 
     @Override
     public void onDestroy() {
+        fluxNoticeHandler.removeCallbacks(fluxNoticePoll);
+        FluxSshStatus.clearNotificationStates();FluxCommandNotifications.clear();
         Logger.logVerbose(LOG_TAG, "onDestroy");
 
         TermuxShellUtils.clearTermuxTMPDIR(true);
@@ -203,6 +205,9 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
     /** Make service run in foreground mode. */
     private void runStartForeground() {
         setupNotificationChannel();
+        FluxNotifications.setup(this);
+        FluxCommandNotifications.reap(this);FluxPackageJournal.recover(this);
+        fluxNoticeHandler.post(fluxNoticePoll);
         startForeground(TermuxConstants.TERMUX_APP_NOTIFICATION_ID, buildNotification());
     }
 
@@ -349,6 +354,8 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
 
     /** Process action to acquire Power and Wi-Fi WakeLocks. */
     @SuppressLint({"WakelockTimeout", "BatteryLife"})
+    boolean fluxGuardEnabled(){return mWakeLock!=null;}
+    void fluxSetGuard(boolean enabled){if(wantsToStop())return;if(enabled&&!fluxGuardEnabled())actionAcquireWakeLock();else if(!enabled&&fluxGuardEnabled())actionReleaseWakeLock(true);}
     private void actionAcquireWakeLock() {
         if (mWakeLock != null) {
             Logger.logDebug(LOG_TAG, "Ignoring acquiring WakeLocks since they are already held");
@@ -633,16 +640,25 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
     @Nullable
     public TermuxSession createTermuxSession(String executablePath, String[] arguments, String stdin,
                                              String workingDirectory, boolean isFailSafe, String sessionName) {
+        return createTermuxSession(executablePath, arguments, stdin, workingDirectory, isFailSafe, sessionName, null);
+    }
+
+    public TermuxSession createTermuxSession(String executablePath, String[] arguments, String stdin, String workingDirectory, boolean isFailSafe, String sessionName, com.termux.terminal.TerminalTransport transport) {
         ExecutionCommand executionCommand = new ExecutionCommand(TermuxShellManager.getNextShellId(),
             executablePath, arguments, stdin, workingDirectory, Runner.TERMINAL_SESSION.getName(), isFailSafe);
         executionCommand.shellName = sessionName;
-        return createTermuxSession(executionCommand);
+        return createTermuxSession(executionCommand, transport);
     }
 
     /** Create a {@link TermuxSession}. */
     @Nullable
     public synchronized TermuxSession createTermuxSession(ExecutionCommand executionCommand) {
+        return createTermuxSession(executionCommand, null);
+    }
+
+    private synchronized TermuxSession createTermuxSession(ExecutionCommand executionCommand, com.termux.terminal.TerminalTransport transport) {
         if (executionCommand == null) return null;
+        if (transport != null && executionCommand.isPluginExecutionCommand) throw new IllegalArgumentException("Transport is restricted to internal sessions");
 
         Logger.logDebug(LOG_TAG, "Creating \"" + executionCommand.getCommandIdAndLabelLogString() + "\" TermuxSession");
 
@@ -674,7 +690,13 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
             return null;
         }
 
+        if (transport != null) newTermuxSession.getTerminalSession().setTransport(transport);
         mShellManager.mTermuxSessions.add(newTermuxSession);
+        if(!executionCommand.isPluginExecutionCommand){
+            TerminalSession terminal=newTermuxSession.getTerminalSession();
+            FluxCommandNotifications.prepare(this,terminal);
+            terminal.setFluxExitListener(()->{FluxPackageJournal.finish(this,terminal);FluxCommandNotifications.finish(this,terminal);notifyFluxSessionExit(terminal);});
+        }
 
         // Remove the execution command from the pending plugin execution commands list since it has
         // now been processed
@@ -811,6 +833,19 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
      * @return Returns the {@link TermuxTerminalSessionActivityClient} if {@link TermuxActivity} has bound with
      * {@link TermuxService}, otherwise {@link TermuxTerminalSessionServiceClient}.
      */
+    private final android.os.Handler fluxNoticeHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable fluxNoticePoll=new Runnable(){public void run(){if(wantsToStop())return;try{FluxSshStatus.pollNotifications(TermuxService.this);FluxCommandNotifications.poll(TermuxService.this);}catch(RuntimeException e){android.util.Log.w("FluxNotifications","SSH status unavailable");}finally{fluxNoticeHandler.postDelayed(this,1000);}}};
+    void notifyFluxSsh(TerminalSession session,boolean connected){if(wantsToStop())return;if(mTermuxTerminalSessionActivityClient!=null&&mTermuxTerminalSessionActivityClient.isFluxSessionForeground(session))return;FluxNotifications.postSsh(this,session,connected);}
+
+    void notifyFluxCommand(TerminalSession session,int code){if(wantsToStop())return;FluxNotifications.postCommand(this,session,code);}
+    private void notifyFluxSessionExit(TerminalSession session){
+        if(wantsToStop()||session==null)return;
+        String name=session.mSessionName;
+        if(name!=null&&(name.startsWith("SSH Agent:")||name.equals("SSH public key")||name.equals("FluxShell update")||name.equals("Обновление FluxShell")))return;
+        if(mTermuxTerminalSessionActivityClient!=null&&mTermuxTerminalSessionActivityClient.isFluxSessionForeground(session))return;
+        FluxNotifications.postSession(this,session);
+    }
+
     public synchronized TermuxTerminalSessionClientBase getTermuxTerminalSessionClient() {
         if (mTermuxTerminalSessionActivityClient != null)
             return mTermuxTerminalSessionActivityClient;
@@ -853,7 +888,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
 
         // Set pending intent to be launched when notification is clicked
         Intent notificationIntent = TermuxActivity.newInstance(this);
-        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, notificationIntent, 0);
+        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
 
 
         // Set notification text
@@ -896,7 +931,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
 
         // Set Exit button action
         Intent exitIntent = new Intent(this, TermuxService.class).setAction(TERMUX_SERVICE.ACTION_STOP_SERVICE);
-        builder.addAction(android.R.drawable.ic_delete, res.getString(R.string.notification_action_exit), PendingIntent.getService(this, 0, exitIntent, 0));
+        builder.addAction(android.R.drawable.ic_delete, res.getString(R.string.notification_action_exit), PendingIntent.getService(this, 0, exitIntent, PendingIntent.FLAG_IMMUTABLE));
 
 
         // Set Wakelock button actions
@@ -904,7 +939,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         Intent toggleWakeLockIntent = new Intent(this, TermuxService.class).setAction(newWakeAction);
         String actionTitle = wakeLockHeld ? "Disable guard" : "Enable guard";
         int actionIcon = wakeLockHeld ? android.R.drawable.ic_lock_idle_lock : android.R.drawable.ic_lock_lock;
-        builder.addAction(actionIcon, actionTitle, PendingIntent.getService(this, 0, toggleWakeLockIntent, 0));
+        builder.addAction(actionIcon, actionTitle, PendingIntent.getService(this, 0, toggleWakeLockIntent, PendingIntent.FLAG_IMMUTABLE));
 
 
         return builder.build();

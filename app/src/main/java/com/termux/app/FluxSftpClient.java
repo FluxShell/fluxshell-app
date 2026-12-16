@@ -11,6 +11,8 @@ final class FluxSftpClient implements AutoCloseable {
     private static final int MAX_ENTRIES=5000;
     private JSch engine;
     private Session session;
+    private JSch jumpEngine;
+    private Session jumpSession;
     private ChannelSftp channel;
 
     static final class Entry {
@@ -41,6 +43,12 @@ final class FluxSftpClient implements AutoCloseable {
     }
 
     static FluxSftpClient open(File knownHosts,String host,String user,int port,int keepalive,int timeout,File identity,byte[] secret)throws Exception{
+        return open(knownHosts,host,user,port,keepalive,timeout,identity,secret,null,null,0,null,null,null);
+    }
+    static FluxSftpClient open(File knownHosts,String host,String user,int port,int keepalive,int timeout,File identity,byte[] secret,String jumpHost,String jumpUser,int jumpPort,File jumpKey,byte[] jumpSecret,String alias)throws Exception{return open(knownHosts,host,user,port,keepalive,timeout,identity,secret,jumpHost,jumpUser,jumpPort,jumpKey,jumpSecret,alias,null);}
+    static FluxSftpClient open(File knownHosts,String host,String user,int port,int keepalive,int timeout,File identity,byte[] secret,String jumpHost,String jumpUser,int jumpPort,File jumpKey,byte[] jumpSecret,String alias,File agentSocket)throws Exception{return open(knownHosts,host,user,port,keepalive,timeout,identity,secret,jumpHost,jumpUser,jumpPort,jumpKey,jumpSecret,alias,agentSocket,agentSocket);}
+static FluxSftpClient open(File knownHosts,String host,String user,int port,int keepalive,int timeout,File identity,byte[] secret,String jumpHost,String jumpUser,int jumpPort,File jumpKey,byte[] jumpSecret,String alias,File agentSocket,File jumpAgentSocket)throws Exception{return open(knownHosts,host,user,port,keepalive,timeout,identity,secret,jumpHost,jumpUser,jumpPort,jumpKey,jumpSecret,alias,agentSocket,jumpAgentSocket,true);}
+    static FluxSftpClient open(File knownHosts,String host,String user,int port,int keepalive,int timeout,File identity,byte[] secret,String jumpHost,String jumpUser,int jumpPort,File jumpKey,byte[] jumpSecret,String alias,File agentSocket,File jumpAgentSocket,boolean withSftp)throws Exception{
         FluxSftpClient result=new FluxSftpClient();
         boolean success=false;
         try{
@@ -51,27 +59,58 @@ final class FluxSftpClient implements AutoCloseable {
             result.session=result.engine.getSession(user,host,port);
             result.session.setConfig("StrictHostKeyChecking","yes");
             result.session.setConfig("ForwardAgent","no");
-            result.session.setConfig("PreferredAuthentications",identity==null?"password":"publickey");
-            if(identity!=null){
+            result.session.setConfig("PreferredAuthentications",identity==null&&agentSocket==null?"password":"publickey");
+            if(agentSocket!=null){com.jcraft.jsch.FluxLocalAgentConnector.configure(result.engine,agentSocket,identity);}else if(identity!=null){
                 if(!identity.isFile()||!identity.canRead())throw new IOException("Identity unavailable");
-                result.engine.addIdentity(identity.getAbsolutePath(),secret==null||secret.length==0?null:secret);
+                addUnlockedIdentity(result.engine,identity,secret);
             }else{
                 if(secret==null||secret.length==0)throw new IOException("Password required");
                 result.session.setPassword(secret);
             }
             result.session.setServerAliveInterval(keepalive*1000);
             result.session.setServerAliveCountMax(3);
+            if(jumpHost!=null){if(alias==null||!alias.matches("flux-jump-[A-Za-z0-9_-]{43}"))throw new IOException("Invalid host key alias");try{result.connectJump(knownHosts,jumpHost,jumpUser,jumpPort,keepalive,timeout,jumpKey,jumpSecret,jumpAgentSocket);}catch(Exception e){throw new IOException("Jump connection failed",e);}result.session.setHostKeyAlias(alias);result.session.setProxy(new FluxSftpJumpProxy(result.jumpSession));}
             result.session.connect(timeout*1000);
             result.session.setTimeout(Math.max(30000,timeout*1000));
-            result.channel=(ChannelSftp)result.session.openChannel("sftp");
-            result.channel.connect(timeout*1000);
+            if(withSftp){result.channel=(ChannelSftp)result.session.openChannel("sftp");result.channel.connect(timeout*1000);}
             success=true;
             return result;
         }finally{
             if(secret!=null)Arrays.fill(secret,(byte)0);
+            if(jumpSecret!=null)Arrays.fill(jumpSecret,(byte)0);
             if(!success)result.close();
         }
     }
+
+    private static void addUnlockedIdentity(com.jcraft.jsch.JSch engine,File key,byte[] secret)throws Exception{
+        engine.addIdentity(key.getAbsolutePath(),secret==null||secret.length==0?null:secret);
+        for(com.jcraft.jsch.Identity identity:engine.getIdentityRepository().getIdentities())if(identity.isEncrypted())throw new IOException("Key passphrase required or incorrect");
+    }
+
+    private void connectJump(File known,String host,String user,int port,int keepalive,int timeout,File key,byte[] secret,File agentSocket)throws Exception{
+        try{
+            if(!validConnection(host,user,port,keepalive,timeout))throw new IOException("Invalid jump settings");
+            jumpEngine=new JSch();
+            jumpEngine.setKnownHosts(known.getAbsolutePath());
+            jumpSession=jumpEngine.getSession(user,host,port);
+            jumpSession.setConfig("StrictHostKeyChecking","yes");
+            jumpSession.setConfig("ForwardAgent","no");
+            jumpSession.setConfig("PreferredAuthentications",key==null&&agentSocket==null?"password":"publickey");
+            if(agentSocket!=null){com.jcraft.jsch.FluxLocalAgentConnector.configure(jumpEngine,agentSocket,key);}else if(key!=null){if(!key.isFile()||!key.canRead())throw new IOException("Jump identity unavailable");addUnlockedIdentity(jumpEngine,key,secret);}
+            else{if(secret==null||secret.length==0)throw new IOException("Jump password required");jumpSession.setPassword(secret);}
+            jumpSession.setServerAliveInterval(keepalive*1000);
+            jumpSession.setServerAliveCountMax(3);
+            jumpSession.connect(timeout*1000);
+        }finally{if(secret!=null)Arrays.fill(secret,(byte)0);}
+    }
+
+    FluxRemoteReadChannel.Result readRemote(FluxRemoteReadChannel.Request request)throws Exception{return FluxRemoteReadChannel.execute(session,request,15000);}
+
+    FluxRemoteReadChannel.Result containerAction(FluxRemoteReadChannel.ContainerEngine engine,FluxRemoteReadChannel.ContainerAction action,String id)throws Exception{return FluxRemoteReadChannel.executeContainer(session,engine,action,id,30000);}
+
+    FluxRemoteReadChannel.Result tmuxAction(FluxTmuxActions.Action action,String id,String name)throws Exception{return FluxRemoteReadChannel.executeTmux(session,action,id,name);}
+
+    boolean isSftpConnected(){return session!=null&&session.isConnected()&&channel!=null&&channel.isConnected()&&(jumpSession==null||jumpSession.isConnected());}
 
     private ChannelSftp requireChannel()throws IOException{
         if(channel==null||!channel.isConnected())throw new IOException("SFTP disconnected");
@@ -297,6 +336,12 @@ final class FluxSftpClient implements AutoCloseable {
         return decodePreview(bytes.toByteArray());
     }
 
+    File snapshotFile(String directory,Entry entry,File cacheDirectory,long limit,java.util.concurrent.atomic.AtomicBoolean cancelled,TransferProgress progress)throws Exception{
+        if(entry==null||entry.directory||entry.symlink||!validMutationName(entry.name)||(entry.permissions&0170000)!=0100000)throw new IOException("Unsupported object type");
+        ChannelSftp active=requireChannel();String source=mutationPath(active,directory,entry.name);verifyEntry(active,source,entry);
+        return FluxFileSnapshot.capture(cacheDirectory,entry.size,limit,cancelled,output->{long copied=download(entry.name,output,cancelled,progress);if(copied!=entry.size)throw new IOException("File size changed");verifyEntry(active,source,entry);});
+    }
+
     void changePermissions(String directory,Entry entry,int mode)throws Exception{
         if(!validMode(mode))throw new IOException("Invalid permissions");
         if(entry==null||!validMutationName(entry.name)||entry.symlink)throw new IOException("Unsupported object type");
@@ -313,6 +358,9 @@ final class FluxSftpClient implements AutoCloseable {
         try{if(channel!=null)channel.disconnect();}catch(Exception ignored){}
         try{if(session!=null)session.disconnect();}catch(Exception ignored){}
         try{if(engine!=null)engine.removeAllIdentity();}catch(Exception ignored){}
+        try{if(jumpSession!=null)jumpSession.disconnect();}catch(Exception ignored){}
+        try{if(jumpEngine!=null)jumpEngine.removeAllIdentity();}catch(Exception ignored){}
+        jumpSession=null;jumpEngine=null;
         channel=null;session=null;engine=null;
     }
 }

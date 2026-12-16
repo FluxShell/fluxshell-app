@@ -1,5 +1,6 @@
 package com.termux.shared.shell.command.runner.app;
 
+import com.termux.shared.data.FluxCompat;
 import android.content.Context;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -8,7 +9,6 @@ import android.system.OsConstants;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.google.common.base.Joiner;
 import com.termux.shared.R;
 import com.termux.shared.data.DataUtils;
 import com.termux.shared.shell.command.ExecutionCommand;
@@ -123,7 +123,7 @@ public final class AppShell {
         Logger.logDebugExtended(LOG_TAG, ExecutionCommand.getExecutionInputLogString(executionCommand,
             true, Logger.shouldEnableLoggingForCustomLogLevel(executionCommand.backgroundCustomLogLevel)));
         Logger.logVerboseExtended(LOG_TAG, "\"" + executionCommand.getCommandIdAndLabelLogString() + "\" AppShell Environment:\n" +
-            Joiner.on("\n").join(environmentArray));
+            FluxCompat.join("\n",environmentArray));
 
         // Exec the process
         final Process process;

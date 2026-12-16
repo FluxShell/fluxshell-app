@@ -304,6 +304,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     @Override
     public void onResume() {
         super.onResume();
+        if (com.termux.BuildConfig.FLUX_SELF_UPDATE) {
+            if (fluxUpdateUi == null) fluxUpdateUi = new FluxUpdateUi(this);
+            fluxUpdateUi.onResume();
+        }
         fluxGuardHandler.removeCallbacks(fluxGuardRefresh);
         fluxGuardHandler.post(fluxGuardRefresh);
 
@@ -349,6 +353,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     @Override
     public void onDestroy() {
+        if (fluxUpdateUi != null) { fluxUpdateUi.destroy(); fluxUpdateUi = null; }
         if(fluxSplitWorkspace!=null){fluxSplitWorkspace.close();fluxSplitWorkspace=null;}
         if(fluxSftpBrowser!=null)fluxSftpBrowser.destroyBrowser();
         super.onDestroy();
@@ -433,6 +438,24 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         // Update the {@link TerminalSession} and {@link TerminalEmulator} clients.
         mTermuxService.setTermuxTerminalSessionClient(mTermuxTerminalSessionActivityClient);
+        routeFluxNotification(intent);
+    }
+
+    private void routeFluxNotification(Intent intent){
+        String handle=FluxNotifications.requestedSession(intent);
+        if(handle==null||mTermuxService==null)return;
+        for(int i=0;i<mTermuxService.getTermuxSessionsSize();i++){
+            if(mTermuxService.getTermuxSession(i)==null)continue;
+            com.termux.terminal.TerminalSession session=mTermuxService.getTermuxSession(i).getTerminalSession();
+            if(session!=null&&handle.equals(session.mHandle)){mTermuxTerminalSessionActivityClient.setCurrentSession(session);return;}
+        }
+        showToast("Terminal session unavailable",true);
+    }
+    @Override
+    protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        if(FluxNotifications.requestedSession(intent)==null)return;
+        if(mTermuxService==null)setIntent(intent);else routeFluxNotification(intent);
     }
 
     @Override
@@ -587,6 +610,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         View newSessionButton = findViewById(R.id.new_session_button);
         findViewById(R.id.flux_ssh_servers).setOnClickListener(v -> {getDrawer().closeDrawers(); new FluxSshProfiles(this).show();});
         findViewById(R.id.flux_home_top).setOnClickListener(v->{getDrawer().closeDrawers();new FluxHome(this).show();});
+        android.widget.TextView commandLibrary=findViewById(R.id.flux_command_library);commandLibrary.setText(java.util.Locale.getDefault().getLanguage().equals("ru")?"Мои команды":"My commands");commandLibrary.setOnClickListener(v->{getDrawer().closeDrawers();new FluxCommandLibrary(this).show();});
         findViewById(R.id.flux_rename_active).setOnClickListener(v->{TerminalSession session=getCurrentSession();getDrawer().closeDrawers();if(session!=null&&mTermuxTerminalSessionActivityClient!=null)mTermuxTerminalSessionActivityClient.renameSession(session);});
         findViewById(R.id.flux_home).setOnClickListener(v -> {getDrawer().closeDrawers(); new FluxHome(this).show();});
         findViewById(R.id.flux_guard).setOnClickListener(v -> {
@@ -596,6 +620,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         });
         refreshFluxGuard();
         findViewById(R.id.flux_menu).setOnClickListener(v -> getDrawer().openDrawer(android.view.Gravity.START));
+        FluxDrawerUi.install(this);
         findViewById(R.id.flux_new_session).setOnClickListener(v -> newSessionButton.performClick());
         findViewById(R.id.flux_new_session).setOnLongClickListener(v -> newSessionButton.performLongClick());
         findViewById(R.id.flux_settings).setOnClickListener(v -> findViewById(R.id.settings_button).performClick());
@@ -604,7 +629,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         findViewById(R.id.flux_tools_smaller).setOnClickListener(v->{if(mTermuxTerminalViewClient!=null)mTermuxTerminalViewClient.changeFontSize(false);});
         findViewById(R.id.flux_tools_larger).setOnClickListener(v->{if(mTermuxTerminalViewClient!=null)mTermuxTerminalViewClient.changeFontSize(true);});
         findViewById(R.id.flux_tools_fullscreen).setOnClickListener(v->fluxSetFullscreen(!fluxFullscreen));
-        findViewById(R.id.flux_tools_search).setOnClickListener(v->new FluxTerminalSearch(this).show());
+        findViewById(R.id.flux_tools_search).setOnClickListener(v->FluxTerminalSearchPanel.show(this,mTerminalView));
         findViewById(R.id.flux_tools_search).setOnLongClickListener(v->{fluxShowSplitWorkspace();return true;});
         findViewById(R.id.flux_ssh_reconnect).setOnClickListener(v->new FluxSshProfiles(this).reconnectFinished(getCurrentSession()));
         findViewById(R.id.flux_tools_paste).setOnLongClickListener(v->{new FluxCommandLibrary(this).show();return true;});
@@ -671,6 +696,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         boolean autoFillEnabled = mTerminalView.isAutoFillEnabled();
 
+        menu.add(Menu.NONE, android.view.View.generateViewId(), Menu.NONE, java.util.Locale.getDefault().getLanguage().equals("ru")?"Поиск по терминалу":"Search terminal").setOnMenuItemClickListener(item->{FluxTerminalSearchPanel.show(this,mTerminalView);return true;});
         menu.add(Menu.NONE, CONTEXT_MENU_SELECT_URL_ID, Menu.NONE, R.string.action_select_url);
         menu.add(Menu.NONE, CONTEXT_MENU_SHARE_TRANSCRIPT_ID, Menu.NONE, R.string.action_share_transcript);
         if (!DataUtils.isNullOrEmpty(mTerminalView.getStoredSelectedText()))
@@ -686,6 +712,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         menu.add(Menu.NONE, CONTEXT_MENU_HELP_ID, Menu.NONE, R.string.action_open_help);
         menu.add(Menu.NONE, CONTEXT_MENU_SETTINGS_ID, Menu.NONE, R.string.action_open_settings);
         menu.add(Menu.NONE, CONTEXT_MENU_REPORT_ID, Menu.NONE, R.string.action_report_issue);
+        // FLUX_UPDATE_MENU
+        if (com.termux.BuildConfig.FLUX_SELF_UPDATE) menu.add(0, android.view.View.generateViewId(), 0, getString(R.string.flux_update_menu)).setOnMenuItemClickListener(item -> { showFluxUpdateSettings(); return true; });
     }
 
     /** Hook system menu to show context menu instead. */
@@ -786,6 +814,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 .setNegativeButton(android.R.string.cancel, null).show();
         }
     }
+    boolean fluxSettingsScreenOn(){return mTerminalView!=null&&mTerminalView.getKeepScreenOn();}
+    void fluxSettingsSetScreenOn(boolean value){if(mTerminalView!=null&&fluxSettingsScreenOn()!=value)toggleKeepScreenOn();}
+    void fluxSettingsFont(boolean larger){if(mTermuxTerminalViewClient!=null)mTermuxTerminalViewClient.changeFontSize(larger);}
+    void fluxSettingsFullscreen(){fluxSetFullscreen(!fluxFullscreen);}
+
     private void toggleKeepScreenOn() {
         if (mTerminalView.getKeepScreenOn()) {
             mTerminalView.setKeepScreenOn(false);
@@ -936,7 +969,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             .setTitle(fluxTr("Закрыть сессию?","Close session?"))
             .setMessage(fluxTr("Работающая программа или SSH-подключение будет завершено.","The running program or SSH connection will end."))
             .setNegativeButton(android.R.string.cancel,null)
-            .setPositiveButton(fluxTr("Закрыть","Close"),(d,w)->{
+            .setPositiveButton(fluxTr("Закрыть",getString(R.string.flux_update_close)),(d,w)->{
                 if(mTermuxService==null||mTermuxTerminalSessionActivityClient==null||mTermuxService.getTermuxSessionForTerminalSession(session)==null)return;
                 if(session.isRunning())session.finishIfRunning();else mTermuxTerminalSessionActivityClient.removeFinishedSession(session);
             }).show();
@@ -1210,4 +1243,21 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         return intent;
     }
 
+
+    private FluxUpdateUi fluxUpdateUi;
+
+    @Override
+    protected void onPause() {
+        if (fluxUpdateUi != null) fluxUpdateUi.onPause();
+        super.onPause();
+    }
+
+    public void showFluxUpdateSettings() {
+        if (fluxUpdateUi == null) return;
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.flux_update_settings))
+            .setMultiChoiceItems(new String[]{getString(R.string.flux_update_auto)}, new boolean[]{fluxUpdateUi.isAutoEnabled()}, (d,w,c) -> fluxUpdateUi.setAutoEnabled(c))
+            .setPositiveButton(getString(R.string.flux_update_check), (d,w) -> fluxUpdateUi.check(true))
+            .setNegativeButton(getString(R.string.flux_update_close), null).show();
+    }
 }

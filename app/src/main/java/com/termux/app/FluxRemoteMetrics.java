@@ -1,0 +1,14 @@
+package com.termux.app;
+import java.util.*;
+final class FluxRemoteMetrics {
+ static long number(String s){long n=Long.parseLong(s);if(n<0)throw new IllegalArgumentException("Negative metric");return n;}
+ static double percent(long used,long total){if(total<=0||used<0||used>total)return Double.NaN;return 100.0*used/total;}
+ static long[] cpu(String line){String[] p=line.trim().split("\\s+");if(p.length<9||!p[0].equals("cpu"))throw new IllegalArgumentException("Invalid CPU sample");long[] ticks=new long[8];for(int i=0;i<8;i++)ticks[i]=number(p[i+1]);return ticks;}
+ static double cpuUsage(long[] previous,long[] current){if(previous.length!=8||current.length!=8)throw new IllegalArgumentException("Invalid CPU counters");long total=0,idle=0;for(int i=0;i<8;i++){if(previous[i]<0||current[i]<previous[i])return Double.NaN;long d=current[i]-previous[i];if(d>Long.MAX_VALUE-total)return Double.NaN;total+=d;if(i==3||i==4)idle+=d;}return percent(total-idle,total);}
+ static final class Memory {final long total,available,swapTotal,swapFree;Memory(long t,long a,long st,long sf){if(t<=0||a>t||sf>st)throw new IllegalArgumentException("Invalid memory sample");total=t;available=a;swapTotal=st;swapFree=sf;}double ramUsage(){return percent(total-available,total);}double swapUsage(){return percent(swapTotal-swapFree,swapTotal);}}
+ static Memory memory(String source){Map<String,Long> values=new HashMap<>();for(String line:source.split("\\r?\\n")){String[] p=line.trim().split("\\s+");if(p.length==3&&p[2].equals("kB")&&Arrays.asList("MemTotal:","MemAvailable:","SwapTotal:","SwapFree:").contains(p[0]))values.put(p[0],number(p[1]));}for(String key:Arrays.asList("MemTotal:","MemAvailable:","SwapTotal:","SwapFree:"))if(!values.containsKey(key))throw new IllegalArgumentException("Missing memory field");return new Memory(values.get("MemTotal:"),values.get("MemAvailable:"),values.get("SwapTotal:"),values.get("SwapFree:"));}
+ static final class Disk {final long total,used,available;final int usage;Disk(long t,long u,long a,int p){if(t<=0||u>t||a>t||p<0||p>100)throw new IllegalArgumentException("Invalid disk sample");total=t;used=u;available=a;usage=p;}}
+ static Disk disk(String source){String[] lines=source.trim().split("\\r?\\n");if(lines.length!=2)throw new IllegalArgumentException("Invalid disk output");String[] p=lines[1].trim().split("\\s+",6);if(p.length!=6||!p[4].matches("[0-9]{1,3}%"))throw new IllegalArgumentException("Invalid disk fields");return new Disk(number(p[1]),number(p[2]),number(p[3]),Integer.parseInt(p[4].substring(0,p[4].length()-1)));}
+ static long uptime(String source){double seconds=Double.parseDouble(source.trim().split("\\s+")[0]);if(Double.isNaN(seconds)||Double.isInfinite(seconds)||seconds<0||seconds>Long.MAX_VALUE)throw new IllegalArgumentException("Invalid uptime");return (long)seconds;}
+ private FluxRemoteMetrics(){}
+}

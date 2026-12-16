@@ -38,7 +38,15 @@ final class FluxSshKeys {
         TextView title=label("SSH-ключи",24,0xFFE2E8F0);title.setTypeface(null,1);title.setPadding(dp(12),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1f));body.addView(header);
         ScrollView scroll=new ScrollView(activity);LinearLayout list=new LinearLayout(activity);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
         LinearLayout secure=new LinearLayout(activity);secure.setOrientation(LinearLayout.VERTICAL);secure.setPadding(dp(16),dp(16),dp(16),dp(16));secure.setBackground(surface(0xFF20262C,14));secure.addView(label("Безопасное хранение",17,0xFF34D399));secure.addView(label("Закрытые ключи хранятся в приватном окружении FluxShell.",13,0xFF94A3B8));spaced(list,secure);
-        TextView counter=label("МОИ КЛЮЧИ · "+files.length,12,0xFF94A3B8);spaced(list,counter);
+        spaced(list,label("SSH-АГЕНТ · 15 МИНУТ",14,0xFF34D399));
+spaced(list,button("Запустить агент",0xFFE2E8F0,0xFF20262C,()->{screen.dismiss();FluxSshAgent.run(activity,"start");}));
+spaced(list,button("Загруженные ключи",0xFFE2E8F0,0xFF20262C,()->{screen.dismiss();FluxSshAgent.run(activity,"list");}));
+spaced(list,button("Заблокировать",0xFFE2E8F0,0xFF20262C,()->{screen.dismiss();FluxSshAgent.run(activity,"lock");}));
+spaced(list,button("Разблокировать",0xFFE2E8F0,0xFF20262C,()->{screen.dismiss();FluxSshAgent.run(activity,"unlock");}));
+spaced(list,button("Очистить агент",0xFFE2E8F0,0xFF20262C,()->{screen.dismiss();FluxSshAgent.run(activity,"clear");}));
+spaced(list,button("Остановить агент",0xFFF87171,0xFF20262C,()->{screen.dismiss();FluxSshAgent.run(activity,"stop");}));
+TextView agentStatus=label("Проверка SSH-агента…",14,0xFF94A3B8);spaced(list,agentStatus);
+TextView counter=label("МОИ КЛЮЧИ · "+files.length,12,0xFF94A3B8);spaced(list,counter);
         for(String filename:files){
             final boolean pub=filename.endsWith(".pub");
             String name=pub?filename.substring(0,filename.length()-4):filename;
@@ -47,12 +55,13 @@ final class FluxSshKeys {
             ImageView icon=new ImageView(activity);icon.setImageResource(com.termux.R.drawable.ic_flux_ui_key);head.addView(icon,new LinearLayout.LayoutParams(dp(32),dp(32)));
             LinearLayout info=new LinearLayout(activity);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(dp(12),0,0,0);TextView keyName=label(name,19,0xFFE2E8F0);keyName.setTypeface(null,1);info.addView(keyName);info.addView(label(pub?"Публичный ключ доступен":"Импортированный OpenSSH-ключ",13,0xFF94A3B8));head.addView(info,new LinearLayout.LayoutParams(0,-2,1f));card.addView(head);
             spaced(card,button(pub?"Публичный ключ":"Получить публичный ключ",0xFF34D399,0xFF303840,()->{screen.dismiss();viewPublic(filename);}));
-            spaced(list,card);
+            if(FluxSshKeyImport.isOpenSshKey(new File(directory,name))){spaced(card,button("Добавить в агент",0xFF34D399,0xFF303840,()->{screen.dismiss();FluxSshAgent.run(activity,"add",name);}));spaced(card,button("Удалить из агента",0xFF94A3B8,0xFF303840,()->{screen.dismiss();FluxSshAgent.run(activity,"remove",name);}));}
+spaced(list,card);
         }
         if(files.length==0){TextView empty=label("Ключей пока нет. Создайте новый или импортируйте существующий.",15,0xFF94A3B8);empty.setGravity(android.view.Gravity.CENTER);empty.setPadding(dp(12),dp(32),dp(12),dp(32));spaced(list,empty);}
         spaced(body,button("+ Создать ED25519",0xFF34D399,0xFF164E3B,()->{screen.dismiss();create();}));
         spaced(body,button("Импортировать ключ",0xFFE2E8F0,0xFF20262C,()->{screen.dismiss();FluxSshKeyImport.pick(activity);}));
-        screen.setContentView(body);screen.show();android.view.Window w=screen.getWindow();if(w!=null){w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF101418));w.setLayout(-1,-1);w.setStatusBarColor(0xFF101418);w.setNavigationBarColor(0xFF101418);w.getDecorView().setSystemUiVisibility(0);}
+        screen.setContentView(body);screen.show();FluxSshAgent.watch(activity,screen,agentStatus);android.view.Window w=screen.getWindow();if(w!=null){w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF101418));w.setLayout(-1,-1);w.setStatusBarColor(0xFF101418);w.setNavigationBarColor(0xFF101418);w.getDecorView().setSystemUiVisibility(0);}
     }
     private void viewPublic(String name) {
         if(!name.endsWith(".pub")){File key=new File(directory,name);File exe=new File(activity.getFilesDir(),"usr/bin/ssh-keygen");if(!FluxSshKeyImport.isOpenSshKey(key)||!exe.canExecute()||activity.getTermuxService()==null||activity.getTermuxTerminalSessionClient()==null){message("Ключ или терминал недоступен");return;}activity.getDrawer().closeDrawers();activity.getTermuxTerminalSessionClient().addNewCommandSession(exe.getAbsolutePath(),new String[]{"-y","-f",key.getAbsolutePath()},false,"SSH public key");return;}

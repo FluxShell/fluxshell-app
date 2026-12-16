@@ -32,6 +32,8 @@ public interface CursorController extends ViewTreeObserver.OnTouchModeChangeList
      */
     void updatePosition(TextSelectionHandleView handle, int x, int y);
 
+    void updatePositionAtRow(TextSelectionHandleView handle, int x, int row);
+
     /**
      * This method is called by {@link #onTouchEvent(MotionEvent)} and gives the cursors
      * a chance to become active and/or visible.

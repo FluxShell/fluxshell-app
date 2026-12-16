@@ -1,5 +1,8 @@
 package com.termux.view;
 
+import com.termux.terminal.FluxSearchSnapshot;
+import com.termux.terminal.FluxTerminalSearch;
+
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
@@ -1036,11 +1039,39 @@ public final class TerminalView extends View {
             }
 
             mRenderer.render(mEmulator, canvas, mTopRow, sel[0], sel[1], sel[2], sel[3]);
+            fluxDrawSearch(canvas);
 
             // render the text selection handles
             renderTextSelection();
         }
     }
+
+    private FluxSearchSnapshot fluxCapturedSearch;
+    private TerminalSession fluxSearchSession;
+    private com.termux.terminal.TerminalBuffer fluxSearchBuffer;
+    private final java.util.HashMap<Integer,java.util.ArrayList<int[]>> fluxSearchMarks=new java.util.HashMap<>();
+    private final android.graphics.Paint fluxSearchPaint=new android.graphics.Paint();
+    public void fluxClearSearch(){fluxCapturedSearch=null;fluxSearchSession=null;fluxSearchBuffer=null;fluxSearchMarks.clear();invalidate();}
+    public FluxSearchSnapshot fluxCaptureSearch(){
+        fluxClearSearch();if(mEmulator==null||mTermSession==null)return null;
+        fluxSearchSession=mTermSession;fluxSearchBuffer=mEmulator.getScreen();fluxCapturedSearch=fluxSearchBuffer.fluxSearchSnapshot();return fluxCapturedSearch;
+    }
+    private boolean fluxSearchValid(FluxSearchSnapshot snapshot){return snapshot!=null&&snapshot==fluxCapturedSearch&&mTermSession==fluxSearchSession&&mEmulator!=null&&mEmulator.getScreen()==fluxSearchBuffer&&mEmulator.getColumns()==snapshot.columns;}
+    public boolean fluxShowSearchResult(FluxSearchSnapshot snapshot,FluxTerminalSearch.Result result,int index){
+        fluxSearchMarks.clear();invalidate();if(!fluxSearchValid(snapshot)||result==null)return false;
+        if(result.matches.isEmpty())return true;
+        if(index<0||index>=result.matches.size())return false;
+        FluxTerminalSearch.Match current=result.matches.get(index);
+        if(current.spans.isEmpty())return false;
+        for(FluxTerminalSearch.Span span:current.spans)if(!snapshot.sameRow(span.row,fluxSearchBuffer.fluxSearchRow(span.row)))return false;
+        for(int i=0;i<result.matches.size();i++)for(FluxTerminalSearch.Span span:result.matches.get(i).spans){int[] cell=snapshot.cells(span);if(cell[1]>cell[0]){java.util.ArrayList<int[]> marks=fluxSearchMarks.get(span.row);if(marks==null){marks=new java.util.ArrayList<>();fluxSearchMarks.put(span.row,marks);}marks.add(new int[]{cell[0],cell[1],i==index?1:0});}}
+        int row=current.spans.get(0).row;int history=fluxSearchBuffer.getActiveTranscriptRows();setTopRow(Math.min(0,Math.max(-history,row-mEmulator.getRows()/3)));invalidate();return true;
+    }
+    private void fluxDrawSearch(Canvas canvas){
+        if(fluxSearchMarks.isEmpty()||!fluxSearchValid(fluxCapturedSearch))return;
+        for(int row=mTopRow;row<mTopRow+mEmulator.getRows();row++){java.util.ArrayList<int[]> marks=fluxSearchMarks.get(row);if(marks==null||!fluxCapturedSearch.sameRow(row,fluxSearchBuffer.fluxSearchRow(row)))continue;float y=mRenderer.mFontLineSpacingAndAscent+(row-mTopRow)*mRenderer.mFontLineSpacing;for(int[] mark:marks){fluxSearchPaint.setColor(mark[2]==1?0x88FFB300:0x55FFD54F);canvas.drawRect(mark[0]*mRenderer.mFontWidth,y,mark[1]*mRenderer.mFontWidth,y+mRenderer.mFontLineSpacing,fluxSearchPaint);}}
+    }
+    public void fluxScrollToBottom(){if(mEmulator!=null){setTopRow(0);invalidate();}}
 
     public int fluxHistoryLineHeight(){
         return mRenderer==null?1:Math.max(1,mRenderer.mFontLineSpacing);

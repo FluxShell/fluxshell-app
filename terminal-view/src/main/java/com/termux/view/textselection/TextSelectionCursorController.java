@@ -216,11 +216,15 @@ public class TextSelectionCursorController implements CursorController {
 
     @Override
     public void updatePosition(TextSelectionHandleView handle, int x, int y) {
+        updatePositionAtRow(handle,x,terminalView.getCursorY(y));
+    }
+
+    public void updatePositionAtRow(TextSelectionHandleView handle,int x,int row) {
         TerminalBuffer screen = terminalView.mEmulator.getScreen();
         final int scrollRows = screen.getActiveRows() - terminalView.mEmulator.mRows;
         if (handle == mStartHandle) {
             mSelX1 = terminalView.getCursorX(x);
-            mSelY1 = terminalView.getCursorY(y);
+            mSelY1 = row;
             if (mSelX1 < 0) {
                 mSelX1 = 0;
             }
@@ -262,7 +266,7 @@ public class TextSelectionCursorController implements CursorController {
 
         } else {
             mSelX2 = terminalView.getCursorX(x);
-            mSelY2 = terminalView.getCursorY(y);
+            mSelY2 = row;
             if (mSelX2 < 0) {
                 mSelX2 = 0;
             }

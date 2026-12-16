@@ -1,0 +1,19 @@
+#!/data/data/com.fluxshell/files/usr/bin/sh
+[ "$#" -gt 0 ] || exit 2
+rc=0
+( "$@" ) || rc=$?
+(
+umask 077
+D=${FLUX_NOTIFY_DIR-}
+case "$D" in /*) ;; *) exit 0;; esac
+[ -d "$D" ] && [ ! -L "$D" ] || exit 0
+command -v flock >/dev/null 2>&1 || exit 0
+[ ! -L "$D/.queue.lock" ] || exit 0
+exec 9>>"$D/.queue.lock"
+flock -w 2 9 || exit 0
+set -- "$D"/done.*
+[ "$#" -lt 32 ] || exit 0
+F=$(mktemp "$D/pending.XXXXXXXX") || exit 0
+if printf "%s\n" "$rc" > "$F"; then mv -- "$F" "$D/done.${F##*.}" || rm -f -- "$F"; else rm -f -- "$F"; fi
+) 2>/dev/null || true
+exit "$rc"

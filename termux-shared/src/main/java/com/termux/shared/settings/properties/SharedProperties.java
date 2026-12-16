@@ -1,14 +1,13 @@
 package com.termux.shared.settings.properties;
 
+import com.termux.shared.data.FluxBiMap;
+import com.termux.shared.data.FluxCompat;
 import android.content.Context;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.google.common.collect.BiMap;
-import com.google.common.collect.ImmutableBiMap;
-import com.google.common.primitives.Primitives;
 import com.termux.shared.file.FileUtils;
 import com.termux.shared.file.filesystem.FileType;
 import com.termux.shared.logger.Logger;
@@ -68,15 +67,15 @@ public class SharedProperties {
     private final Object mLock = new Object();
 
     /** Defines the bidirectional map for boolean values and their internal values  */
-    public static final ImmutableBiMap<String, Boolean> MAP_GENERIC_BOOLEAN =
-        new ImmutableBiMap.Builder<String, Boolean>()
+    public static final FluxBiMap<String, Boolean> MAP_GENERIC_BOOLEAN =
+        new FluxBiMap.Builder<String, Boolean>()
             .put("true", true)
             .put("false", false)
             .build();
 
     /** Defines the bidirectional map for inverted boolean values and their internal values  */
-    public static final ImmutableBiMap<String, Boolean> MAP_GENERIC_INVERTED_BOOLEAN =
-        new ImmutableBiMap.Builder<String, Boolean>()
+    public static final FluxBiMap<String, Boolean> MAP_GENERIC_INVERTED_BOOLEAN =
+        new FluxBiMap.Builder<String, Boolean>()
             .put("true", false)
             .put("false", true)
             .build();
@@ -405,7 +404,7 @@ public class SharedProperties {
         boolean put = false;
         if (value != null) {
             Class<?> clazz = value.getClass();
-            if (clazz.isPrimitive() || Primitives.isWrapperType(clazz) || value instanceof String) {
+            if (clazz.isPrimitive() || FluxCompat.isWrapperType(clazz) || value instanceof String) {
                 put = true;
             }
         } else {
@@ -518,26 +517,26 @@ public class SharedProperties {
     }
 
     /**
-     * Get the value for the {@code inputValue} {@link Object} key from a {@link BiMap<>}, otherwise
+     * Get the value for the {@code inputValue} {@link Object} key from a {@link FluxBiMap<>}, otherwise
      * default value if key not found in {@code map}.
      *
      * @param key The shared properties {@link String} key value for which the value is being returned.
-     * @param map The {@link BiMap<>} value to get the value from.
+     * @param map The {@link FluxBiMap<>} value to get the value from.
      * @param inputValue The {@link Object} key value of the map.
      * @param defaultOutputValue The default {@link boolean} value to return if {@code inputValue} not found in map.
-     *            The default value must exist as a value in the {@link BiMap<>} passed.
+     *            The default value must exist as a value in the {@link FluxBiMap<>} passed.
      * @param logErrorOnInvalidValue If {@code true}, then an error will be logged if {@code inputValue}
      *                               was not {@code null} and was not found in the map.
      * @param logTag If log tag to use for logging errors.
      * @return Returns the value for the {@code inputValue} key from the map if it exists. Otherwise
      * returns default value.
      */
-    public static Object getDefaultIfNotInMap(String key, @NonNull BiMap<?, ?> map, Object inputValue, Object defaultOutputValue, boolean logErrorOnInvalidValue, String logTag) {
+    public static Object getDefaultIfNotInMap(String key, @NonNull FluxBiMap<?, ?> map, Object inputValue, Object defaultOutputValue, boolean logErrorOnInvalidValue, String logTag) {
         Object outputValue = map.get(inputValue);
         if (outputValue == null) {
             Object defaultInputValue = map.inverse().get(defaultOutputValue);
             if (defaultInputValue == null)
-                Logger.logError(LOG_TAG, "The default output value \"" + defaultOutputValue + "\" for the key \"" + key + "\" does not exist as a value in the BiMap passed to getDefaultIfNotInMap(): " + map.values());
+                Logger.logError(LOG_TAG, "The default output value \"" + defaultOutputValue + "\" for the key \"" + key + "\" does not exist as a value in the FluxBiMap passed to getDefaultIfNotInMap(): " + map.values());
 
             if (logErrorOnInvalidValue && inputValue != null) {
                 if (key != null)

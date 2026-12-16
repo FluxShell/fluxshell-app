@@ -1,5 +1,6 @@
 package com.termux.shared.markdown;
 
+import com.termux.shared.data.FluxCompat;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.text.Spanned;
@@ -15,7 +16,6 @@ import android.text.util.Linkify;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
-import com.google.common.base.Strings;
 import com.termux.shared.R;
 import com.termux.shared.theme.ThemeUtils;
 
@@ -65,7 +65,7 @@ public class MarkdownUtils {
             backticksCountToUse = maxConsecutiveBackTicksCount + 1;
 
         // create a string with n backticks where n==backticksCountToUse
-        String backticksToUse = Strings.repeat(backtick, backticksCountToUse);
+        String backticksToUse = FluxCompat.repeat(backtick, backticksCountToUse);
 
         if (codeBlock)
             return backticksToUse + "\n" + string + "\n" + backticksToUse;
