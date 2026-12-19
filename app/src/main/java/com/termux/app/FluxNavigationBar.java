@@ -1,0 +1,19 @@
+package com.termux.app;
+import android.app.Dialog;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.widget.*;
+import com.termux.R;
+import static com.termux.app.FluxToolHub.tr;
+final class FluxNavigationBar {
+ private static int dp(TermuxActivity a,int n){return Math.round(n*a.getResources().getDisplayMetrics().density);}
+ private static GradientDrawable shape(TermuxActivity a,int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(a,12));return d;}
+ private static RippleDrawable ripple(TermuxActivity a,int color){return new RippleDrawable(ColorStateList.valueOf(0x224ADE80),shape(a,color),shape(a,Color.WHITE));}
+ static LinearLayout header(TermuxActivity a,Dialog d,FluxDesignTokens.Palette p,String title){LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(a,12),dp(a,8),dp(a,12),dp(a,8));ImageButton back=new ImageButton(a);back.setImageResource(R.drawable.ic_flux_nav_back);back.setColorFilter(p.text);back.setBackground(ripple(a,p.background));back.setContentDescription(tr("Назад","Back"));back.setOnClickListener(v->d.dismiss());row.addView(back,new LinearLayout.LayoutParams(dp(a,48),dp(a,48)));TextView label=new TextView(a);label.setText(title);label.setTextSize(24);label.setTextColor(p.text);label.setTypeface(null,Typeface.BOLD);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));return row;}
+ private static void item(TermuxActivity a,LinearLayout bar,FluxDesignTokens.Palette p,int icon,String title,boolean selected,Runnable run){LinearLayout cell=new LinearLayout(a);cell.setOrientation(LinearLayout.VERTICAL);cell.setGravity(Gravity.CENTER);cell.setPadding(dp(a,2),dp(a,6),dp(a,2),dp(a,6));cell.setMinimumHeight(dp(a,56));cell.setBackground(ripple(a,selected?p.elevated:p.surface));cell.setSelected(selected);cell.setFocusable(true);cell.setClickable(true);cell.setContentDescription(title);ImageView image=new ImageView(a);image.setImageResource(icon);image.setColorFilter(selected?p.primary:p.muted);image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);cell.addView(image,new LinearLayout.LayoutParams(dp(a,24),dp(a,24)));TextView text=new TextView(a);text.setText(title);text.setTextSize(11);text.setGravity(Gravity.CENTER);text.setTextColor(selected?p.primary:p.muted);text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);cell.addView(text,new LinearLayout.LayoutParams(-1,-2));bar.addView(cell,new LinearLayout.LayoutParams(0,-1,1));cell.setOnClickListener(v->run.run());}
+ static LinearLayout create(TermuxActivity a,FluxDesignTokens.Palette p,FluxNavigationStack.Page page){LinearLayout bar=new LinearLayout(a);bar.setOrientation(LinearLayout.HORIZONTAL);bar.setPadding(dp(a,4),dp(a,4),dp(a,4),dp(a,4));bar.setBackgroundColor(p.surface);item(a,bar,p,R.drawable.ic_flux_nav_home,tr("Главная","Home"),page==FluxNavigationStack.Page.HOME,()->FluxNavigationStack.home(a));item(a,bar,p,R.drawable.ic_flux_nav_terminal,tr("Терминал","Terminal"),page==FluxNavigationStack.Page.TERMINALS,()->FluxNavigationStack.exit(a));item(a,bar,p,R.drawable.ic_flux_nav_server,tr("Серверы","Servers"),page==FluxNavigationStack.Page.SERVERS,()->{if(!FluxNavigationStack.bring(a,FluxNavigationStack.Page.SERVERS))FluxSshHub.show(a);});item(a,bar,p,R.drawable.ic_flux_nav_folder,tr("Файлы","Files"),page==FluxNavigationStack.Page.FILES,()->{if(!FluxNavigationStack.bring(a,FluxNavigationStack.Page.FILES))FluxFilesHub.show(a);});item(a,bar,p,R.drawable.ic_flux_nav_more,tr("Ещё","More"),page==FluxNavigationStack.Page.SETTINGS||page==FluxNavigationStack.Page.PACKAGES,()->FluxNavigationStack.more(a));return bar;}
+ private FluxNavigationBar(){}
+}

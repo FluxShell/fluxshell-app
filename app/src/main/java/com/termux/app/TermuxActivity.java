@@ -214,6 +214,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.activity_termux);
+        FluxSyncRuntime.attach(this);
 
         // Load termux shared preferences
         // This will also fail if TermuxConstants.TERMUX_PACKAGE_NAME does not equal applicationId
@@ -353,6 +354,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     @Override
     public void onDestroy() {
+        FluxSyncRuntime.detach(this);
+        FluxCodexUi.destroyFor(this);
+        FluxNavigationStack.exit(this);
         if (fluxUpdateUi != null) { fluxUpdateUi.destroy(); fluxUpdateUi = null; }
         if(fluxSplitWorkspace!=null){fluxSplitWorkspace.close();fluxSplitWorkspace=null;}
         if(fluxSftpBrowser!=null)fluxSftpBrowser.destroyBrowser();
@@ -619,7 +623,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             refreshFluxGuard();
         });
         refreshFluxGuard();
-        findViewById(R.id.flux_menu).setOnClickListener(v -> getDrawer().openDrawer(android.view.Gravity.START));
+        findViewById(R.id.flux_menu).setOnClickListener(v -> getDrawer().openDrawer(androidx.core.view.GravityCompat.START));
         FluxDrawerUi.install(this);
         findViewById(R.id.flux_new_session).setOnClickListener(v -> newSessionButton.performClick());
         findViewById(R.id.flux_new_session).setOnLongClickListener(v -> newSessionButton.performLongClick());
@@ -660,7 +664,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
 
 
-    @SuppressLint("RtlHardcoded")
+    // Intentional custom back handling: fullscreen, drawer, then explicit finish.
+    @SuppressLint({"RtlHardcoded", "MissingSuperCall"})
     @Override
     public void onBackPressed() {
         if(fluxFullscreen){fluxSetFullscreen(false);return;}
@@ -816,7 +821,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     }
     boolean fluxSettingsScreenOn(){return mTerminalView!=null&&mTerminalView.getKeepScreenOn();}
     void fluxSettingsSetScreenOn(boolean value){if(mTerminalView!=null&&fluxSettingsScreenOn()!=value)toggleKeepScreenOn();}
-    void fluxSettingsFont(boolean larger){if(mTermuxTerminalViewClient!=null)mTermuxTerminalViewClient.changeFontSize(larger);}
+    int fluxSettingsFontSize(){return mPreferences==null?0:mPreferences.getFontSize();}
+    void fluxSettingsFont(boolean larger){if(mTermuxTerminalViewClient!=null){mTermuxTerminalViewClient.changeFontSize(larger);FluxSyncStore.noteLocalFontChanged(this);}}
+    void fluxSyncRefreshFont(){if(mPreferences!=null&&getTerminalView()!=null)getTerminalView().setTextSize(mPreferences.getFontSize());}
     void fluxSettingsFullscreen(){fluxSetFullscreen(!fluxFullscreen);}
 
     private void toggleKeepScreenOn() {
@@ -867,6 +874,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         super.onActivityResult(requestCode, resultCode, data);
         if(requestCode==FluxSftpBrowser.REQUEST_IMPORT||requestCode==FluxSftpBrowser.REQUEST_EXPORT){if(fluxSftpBrowser!=null)fluxSftpBrowser.documentResult(requestCode,resultCode,data);return;}
         if(requestCode==FluxSshKeyImport.REQUEST){FluxSshKeyImport.result(this,resultCode,data);return;}
+        if(requestCode==FluxRemoteUi.REQUEST_UPLOAD){FluxRemoteUi.onUploadResult(this,resultCode,data);return;}
         Logger.logVerbose(LOG_TAG, "onActivityResult: requestCode: " + requestCode + ", resultCode: "  + resultCode + ", data: "  + IntentUtils.getIntentString(data));
         if (requestCode == PermissionUtils.REQUEST_GRANT_STORAGE_PERMISSION) {
             requestStoragePermission(true);
@@ -1254,10 +1262,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     public void showFluxUpdateSettings() {
         if (fluxUpdateUi == null) return;
-        new android.app.AlertDialog.Builder(this)
-            .setTitle(getString(R.string.flux_update_settings))
-            .setMultiChoiceItems(new String[]{getString(R.string.flux_update_auto)}, new boolean[]{fluxUpdateUi.isAutoEnabled()}, (d,w,c) -> fluxUpdateUi.setAutoEnabled(c))
-            .setPositiveButton(getString(R.string.flux_update_check), (d,w) -> fluxUpdateUi.check(true))
-            .setNegativeButton(getString(R.string.flux_update_close), null).show();
+        fluxUpdateUi.showSettings();
     }
 }

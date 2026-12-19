@@ -37,9 +37,18 @@ public final class FluxUpdater {
                 byte[] buf = new byte[4096]; int n;
                 while ((n = in.read(buf)) != -1) { require(out.size() + n <= 32768, "Manifest too large"); out.write(buf, 0, n); }
             }
-            Update u = new Update(new JSONObject(out.toString("UTF-8")));
-            return u.code > versionCode(ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0)) ? u : null;
+            return parseManifest(new JSONObject(out.toString("UTF-8")), versionCode(ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0)));
         } finally { c.disconnect(); }
+    }
+    static Update parseManifest(JSONObject j,long installedCode)throws Exception {
+        if(!j.has("schema")&&!j.has("packageName")){
+            require(j.getLong("versionCode")<=installedCode,"Legacy manifest cannot authorize an update");
+            j=new JSONObject(j.toString());
+            j.put("schema",1);
+            j.put("packageName","com.fluxshell");
+        }
+        Update u=new Update(j);
+        return u.code>installedCode?u:null;
     }
     private static long versionCode(PackageInfo p) { return Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode; }
     private static String hex(byte[] data) { StringBuilder b = new StringBuilder(); for (byte v : data) b.append(String.format(Locale.ROOT, "%02x", v & 255)); return b.toString(); }

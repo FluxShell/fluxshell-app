@@ -1,6 +1,7 @@
 package com.termux.app;
 
 import android.app.Activity;
+import android.content.Context;
 import androidx.appcompat.app.AlertDialog;
 import android.widget.EditText;
 import android.widget.Toast;
@@ -50,7 +51,7 @@ final class FluxSshProfileCredentials {
         if(current==null||!eligible(current,role)||!route(current).equals(route(requested)))return null;
         return FluxSshCredentialStore.load(a,credentialId,role,route(current));
     }
-    static boolean retire(Activity a,JSONObject p) {
+    static boolean retire(Context a,JSONObject p) {
         if(!validId(id(p)))return true;
         boolean ok=true;
         for(String role:new String[]{"target","jump"})try{FluxSshCredentialStore.delete(a,id(p),role);}catch(Exception e){ok=false;}
@@ -72,7 +73,7 @@ final class FluxSshProfileCredentials {
         String selectedIdentity;
         PasswordField(TermuxActivity a,android.widget.LinearLayout parent,JSONObject profile,String role,String title,String rememberLabel,String savedLabel,String emptyLabel,String unavailableLabel){
             this.role=role;
-            block=new android.widget.LinearLayout(a);block.setOrientation(1);
+            block=new android.widget.LinearLayout(a);block.setOrientation(android.widget.LinearLayout.VERTICAL);
             heading=FluxSftpUi.label(a,title,14,FluxSftpUi.TEXT);block.addView(heading);
             originalIdentity=profile.optString("jump".equals(role)?"jump_identity":"identity");selectedIdentity=originalIdentity;
             boolean exists=false,unavailable=false;byte[] previous=null;

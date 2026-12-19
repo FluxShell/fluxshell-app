@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FluxShell Relay · Admin</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span> FluxShell Relay <small>admin</small></div>
+    <div id="who" class="who"></div>
+  </header>
+
+  <main id="loginView" class="card narrow" hidden>
+    <h1>Administrator sign in</h1>
+    <p class="muted">Local relay administration. Sessions are kept in this tab only.</p>
+    <label>Username <input id="loginUser" autocomplete="username" value="admin"></label>
+    <label>Password <input id="loginPass" type="password" autocomplete="current-password"></label>
+    <button id="loginBtn" class="primary">Sign in</button>
+    <p id="loginMsg" class="error"></p>
+  </main>
+
+  <main id="appView" hidden>
+    <nav id="tabs">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="users">Users</button>
+      <button data-tab="invites">Invites</button>
+      <button data-tab="devices">Devices</button>
+      <button data-tab="audit">Audit</button>
+      <button id="logoutBtn" class="right">Sign out</button>
+    </nav>
+
+    <section id="tab-overview" class="tab">
+      <div class="grid" id="statCards"></div>
+      <div class="card">
+        <h2>Registration mode</h2>
+        <p class="muted">Open: anyone can register. Invite: only with an invite code. Closed: admin creates accounts only.</p>
+        <div class="row">
+          <select id="regMode"><option value="open">open</option><option value="invite">invite</option><option value="closed">closed</option></select>
+          <button id="regSave">Apply</button>
+          <button id="backupBtn">Create backup now</button>
+          <span id="regMsg" class="muted"></span>
+        </div>
+      </div>
+      <div class="card"><h2>System</h2><pre id="sysInfo" class="mono"></pre></div>
+    </section>
+
+    <section id="tab-users" class="tab" hidden>
+      <div class="card">
+        <h2>Create user</h2>
+        <div class="row wrap">
+          <input id="newUser" placeholder="username" autocomplete="off">
+          <input id="newPass" type="password" placeholder="password (min 8)" autocomplete="new-password">
+          <select id="newRole"><option value="user">user</option><option value="admin">admin</option></select>
+          <button id="createUserBtn" class="primary">Create</button>
+          <span id="userMsg" class="muted"></span>
+        </div>
+      </div>
+      <div class="card"><h2>Users</h2><div class="table-wrap"><table id="usersTable"></table></div></div>
+    </section>
+
+    <section id="tab-invites" class="tab" hidden>
+      <div class="card">
+        <h2>Invites</h2>
+        <div class="row wrap">
+          <label>Max uses <input id="invUses" type="number" min="1" value="1"></label>
+          <label>Expires (hours) <input id="invHours" type="number" min="1" value="72"></label>
+          <button id="createInviteBtn" class="primary">Create invite</button>
+          <code id="newInvite" class="invite-code"></code>
+        </div>
+      </div>
+      <div class="card"><div class="table-wrap"><table id="invitesTable"></table></div></div>
+    </section>
+
+    <section id="tab-devices" class="tab" hidden>
+      <div class="card"><h2>Devices</h2><p class="muted">Revoking or disconnecting a device never exposes its data; the relay only sees opaque E2EE envelopes.</p><div class="table-wrap"><table id="devicesTable"></table></div></div>
+    </section>
+
+    <section id="tab-audit" class="tab" hidden>
+      <div class="card"><h2>Event log <button id="refreshAudit" class="small">Refresh</button></h2><div class="table-wrap"><table id="auditTable"></table></div></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="RemoteHostChecks/**" />
+    <Compile Include="../src/FluxShell.Desktop/DesktopState.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/ConPty.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/VtScreen.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/SecretProtector.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/SshCredentials.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/SshCommand.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/SshKeyService.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/SftpClient.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/SshRunner.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/MonitoringService.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/SyncService.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/QrCode.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/FluxAiService.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/TransferManager.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/E2ee.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/Sync2.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/V2Engine.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/RelayClient.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/HelpCatalog.cs"/>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../docs/help/help.json" LogicalName="FluxShell.Desktop.Assets.help.help.json" />
+  </ItemGroup>
+</Project>

@@ -363,4 +363,30 @@ static FluxSftpClient open(File knownHosts,String host,String user,int port,int 
         jumpSession=null;jumpEngine=null;
         channel=null;session=null;engine=null;
     }
+    static final class DirectorySnapshot {
+        final String path;
+        final List<String> directories;
+        DirectorySnapshot(String path,List<String> directories){this.path=path;this.directories=java.util.Collections.unmodifiableList(new ArrayList<>(directories));}
+    }
+    DirectorySnapshot browseDirectories(String path,int timeout)throws Exception {
+        Session owner=session;
+        if(owner==null||!owner.isConnected()||timeout<3||timeout>60)throw new IOException("SSH connection unavailable");
+        if(path!=null){if(!path.startsWith("/")||path.length()>4096)throw new IOException("Invalid directory path");for(int i=0;i<path.length();i++){char c=path.charAt(i);if(Character.isISOControl(c)||Character.getType(c)==Character.FORMAT||c==42||c==63||c==92)throw new IOException("Unsupported directory path");}}
+        ChannelSftp picker=null;
+        try{
+            picker=(ChannelSftp)owner.openChannel("sftp");picker.connect(timeout*1000);
+            if(path!=null)picker.cd(path);
+            String current=picker.pwd();
+            if(current==null||!current.startsWith("/")||current.length()>4096)throw new IOException("Invalid remote directory");
+            for(int i=0;i<current.length();i++){char c=current.charAt(i);if(Character.isISOControl(c)||Character.getType(c)==Character.FORMAT||c==42||c==63||c==92)throw new IOException("Unsupported remote directory");}
+            ArrayList<String> names=new ArrayList<>();final int[] scanned={0};final boolean[] exceeded={false};
+            picker.ls(".",entry->{if(++scanned[0]>MAX_ENTRIES){exceeded[0]=true;return ChannelSftp.LsEntrySelector.BREAK;}String name=entry.getFilename();SftpATTRS attrs=entry.getAttrs();if(attrs.isDir()&&!attrs.isLink()&&validComponent(name)){boolean safe=true;for(int i=0;i<name.length();i++)if(Character.getType(name.charAt(i))==Character.FORMAT)safe=false;if(safe)names.add(name);}return ChannelSftp.LsEntrySelector.CONTINUE;});
+            if(exceeded[0])throw new IOException("Directory entry limit exceeded");
+            names.sort(String.CASE_INSENSITIVE_ORDER);return new DirectorySnapshot(current,names);
+        }finally{if(picker!=null)picker.disconnect();}
+    }
+    FluxCodexTransport openCodexTransport(int timeout) throws Exception {
+        if (channel != null) throw new IOException("Dedicated Codex connection required");
+        return FluxCodexSsh.open(session, this::close, timeout);
+    }
 }

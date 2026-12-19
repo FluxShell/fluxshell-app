@@ -43,29 +43,26 @@ public final class FluxThemeStudio {
     void show(){
         if(activity.isFinishing()||activity.isDestroyed())return;
         final int[] selected={index(prefs.getString("theme",""))};
-        LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(12),dp(16),dp(12));body.setBackgroundColor(0xFF090D13);
-        TextView hint=label(tr("Выберите цветовую схему терминала","Choose a terminal color scheme"),14,0xFF94A3B8);hint.setPadding(0,0,0,dp(12));body.addView(hint);
+        FluxUi ui=new FluxUi(activity);FluxUi.Screen screen=ui.screen(tr("Темы терминала","Theme Studio"));LinearLayout body=screen.body;LinearLayout intro=ui.card(body);intro.addView(ui.text(tr("Ваш терминал, ваш стиль","Your terminal, your style"),22,ui.p.text));intro.addView(ui.text(tr("Выберите цветовую схему и примените её к терминалу.","Choose and apply a terminal color scheme."),14,ui.p.muted));ui.section(body,tr("ЦВЕТОВЫЕ СХЕМЫ","COLOR SCHEMES"));
         RadioButton[] choices=new RadioButton[NAMES.length+1];
         Runnable refresh=()->{for(int i=0;i<choices.length;i++)if(choices[i]!=null)choices[i].setChecked(selected[0]==i-1);};
-        RadioButton original=new RadioButton(activity);original.setText(tr("Оформление Termux","Termux appearance"));original.setTextColor(0xFFE2E8F0);original.setMinHeight(dp(48));original.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF34D399));choices[0]=original;body.addView(original);
+        RadioButton original=new RadioButton(activity);original.setText(tr("Оформление Termux","Termux appearance"));original.setTextColor(ui.p.text);original.setMinHeight(dp(48));original.setButtonTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{ui.p.primary,ui.p.muted}));choices[0]=original;ui.card(body).addView(original);
         original.setOnClickListener(v->{selected[0]=-1;refresh.run();});
         for(int i=0;i<NAMES.length;i++){
             final int theme=i;
-            LinearLayout card=new LinearLayout(activity);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(12),dp(6),dp(12),dp(12));card.setBackground(shape(0xFF19232F,14));
-            RadioButton radio=new RadioButton(activity);radio.setText(NAMES[i]);radio.setTextColor(0xFFE2E8F0);radio.setTextSize(16);radio.setMinHeight(dp(48));radio.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF34D399));choices[i+1]=radio;card.addView(radio);
+            LinearLayout card=ui.card(body);
+            RadioButton radio=new RadioButton(activity);radio.setText(NAMES[i]);radio.setTextColor(ui.p.text);radio.setTextSize(16);radio.setMinHeight(dp(48));radio.setButtonTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{ui.p.primary,ui.p.muted}));choices[i+1]=radio;card.addView(radio);
             radio.setOnClickListener(v->{selected[0]=theme;refresh.run();});
             LinearLayout preview=new LinearLayout(activity);preview.setOrientation(LinearLayout.VERTICAL);preview.setPadding(dp(12),dp(12),dp(12),dp(12));preview.setBackground(shape(color(i,17),10));
             preview.addView(sample("user@server:~$ ls",color(i,2)));preview.addView(sample("projects/  backups/",color(i,4)));preview.addView(sample("deploy.sh",color(i,3)));preview.addView(sample("user@server:~$ ▋",color(i,16)));
             for(int row=0;row<2;row++){LinearLayout palette=new LinearLayout(activity);palette.setPadding(0,dp(6),0,0);for(int col=0;col<8;col++){android.view.View swatch=new android.view.View(activity);swatch.setBackground(shape(color(i,row*8+col),4));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(13),1);sp.setMargins(dp(2),0,dp(2),0);palette.addView(swatch,sp);}preview.addView(palette);}
             preview.setOnClickListener(v->{selected[0]=theme;refresh.run();});card.addView(preview);
-            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(12);body.addView(card,cp);
+            
         }
-        refresh.run();ScrollView scroll=new ScrollView(activity);scroll.addView(body);
-        AlertDialog dialog=new AlertDialog.Builder(activity,com.termux.R.style.FluxShell_Dialog).setTitle("Theme Studio").setView(scroll).setPositiveButton(tr("Применить","Apply"),null).setNegativeButton(tr("Отмена","Cancel"),null).create();dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        refresh.run();screen.action(tr("Применить тему","Apply theme"),true,()->{
             SharedPreferences.Editor edit=prefs.edit();if(selected[0]<0)edit.remove("theme");else edit.putString("theme",IDS[selected[0]]);
             if(!edit.commit()){Toast.makeText(activity,tr("Ошибка сохранения","Save failed"),Toast.LENGTH_SHORT).show();return;}
-            dialog.dismiss();TermuxActivity.updateTermuxActivityStyling(activity,false);
-        });
+            screen.dialog.dismiss();TermuxActivity.updateTermuxActivityStyling(activity,false);
+        });screen.show();
     }
 }

@@ -1,0 +1,16 @@
+{
+  "name": "fluxshell-relay",
+  "version": "1.0.0",
+  "description": "FluxShell Relay - opaque store-and-forward relay for FluxShell Sync 2.0 and FluxShell Remote (E2EE end-to-end)",
+  "type": "module",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "engines": { "node": ">=22.5.0" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test tests/",
+    "gen-secrets": "node scripts/gen-secrets.mjs",
+    "gen-vectors": "node scripts/gen-vectors.mjs",
+    "backup": "node scripts/backup.mjs"
+  }
+}

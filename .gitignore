@@ -37,3 +37,28 @@ local.properties
 .swp
 ehthumbs.db
 Thumbs.db
+
+# FluxShell release/build artifacts (published only via GitHub Releases)
+artifacts/
+backups/
+*.p12
+*.jks
+*.keystore
+*.pfx
+*.idsig
+
+# Desktop build outputs
+desktop/**/bin/
+desktop/**/obj/
+desktop/artifacts/
+desktop/backups/
+desktop/temp/
+
+# Relay runtime data and secrets
+relay/.env
+relay/data/
+relay/testdata/
+relay/node_modules/
+*.db
+*.db-wal
+*.db-shm

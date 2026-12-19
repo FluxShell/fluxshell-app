@@ -894,13 +894,15 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         // Set notification text
         int sessionCount = getTermuxSessionsSize();
         int taskCount = mShellManager.mTermuxTasks.size();
-        String notificationText = sessionCount + " session" + (sessionCount == 1 ? "" : "s");
+        String notificationText = res.getQuantityString(R.plurals.flux_notification_sessions,sessionCount,sessionCount);
         if (taskCount > 0) {
-            notificationText += ", " + taskCount + " task" + (taskCount == 1 ? "" : "s");
+            notificationText += " · " + res.getQuantityString(R.plurals.flux_notification_tasks,taskCount,taskCount);
         }
 
         final boolean wakeLockHeld = mWakeLock != null;
-        if (wakeLockHeld) notificationText += " | Connection Guard ON | " + guardNetworkStatus;
+        notificationText += " · " + res.getString(wakeLockHeld?R.string.flux_notification_guard_on:R.string.flux_notification_guard_off);
+        String expandedText=notificationText;
+        if(wakeLockHeld){int networkLabel;switch(guardNetworkStatus){case "network detected":networkLabel=R.string.flux_guard_network_detected;break;case "network lost":networkLabel=R.string.flux_guard_network_lost;break;case "waiting for network":networkLabel=R.string.flux_guard_network_waiting;break;default:networkLabel=R.string.flux_guard_network_unavailable;}expandedText += " · " + res.getString(networkLabel);}
 
 
         // Set notification priority
@@ -921,9 +923,10 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
 
         // Set notification icon
         builder.setSmallIcon(R.drawable.ic_service_notification);
+        builder.setStyle(new Notification.BigTextStyle().bigText(expandedText));
 
         // Set background color for small notification icon
-        builder.setColor(0xFF34D399);
+        builder.setColor(0xFF4ADE80);
 
         // TermuxSessions are always ongoing
         builder.setOngoing(true);
@@ -937,7 +940,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         // Set Wakelock button actions
         String newWakeAction = wakeLockHeld ? TERMUX_SERVICE.ACTION_WAKE_UNLOCK : TERMUX_SERVICE.ACTION_WAKE_LOCK;
         Intent toggleWakeLockIntent = new Intent(this, TermuxService.class).setAction(newWakeAction);
-        String actionTitle = wakeLockHeld ? "Disable guard" : "Enable guard";
+        String actionTitle = res.getString(wakeLockHeld?R.string.flux_notification_guard_disable:R.string.flux_notification_guard_enable);
         int actionIcon = wakeLockHeld ? android.R.drawable.ic_lock_idle_lock : android.R.drawable.ic_lock_lock;
         builder.addAction(actionIcon, actionTitle, PendingIntent.getService(this, 0, toggleWakeLockIntent, PendingIntent.FLAG_IMMUTABLE));
 

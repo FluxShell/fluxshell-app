@@ -1,290 +1,181 @@
-# Termux application
+# FluxShell
 
-[![Build status](https://github.com/termux/termux-app/workflows/Build/badge.svg)](https://github.com/termux/termux-app/actions)
-[![Testing status](https://github.com/termux/termux-app/workflows/Unit%20tests/badge.svg)](https://github.com/termux/termux-app/actions)
-[![Join the chat at https://gitter.im/termux/termux](https://badges.gitter.im/termux/termux.svg)](https://gitter.im/termux/termux)
-[![Join the Termux discord server](https://img.shields.io/discord/641256914684084234.svg?label=&logo=discord&logoColor=ffffff&color=5865F2)](https://discord.gg/HXpF69X)
-[![Termux library releases at Jitpack](https://jitpack.io/v/termux/termux-app.svg)](https://jitpack.io/#termux/termux-app)
+**RU** | [English](#english)
 
+FluxShell — бесплатный терминал, SSH/SFTP-клиент, рабочее пространство разработчика и средство удалённого управления для Android и Windows. Без рекламы, обязательной регистрации и платных подписок. Проект основан на Termux (GPL-3.0-only, см. `LICENSE.md`).
 
-[Termux](https://termux.dev) is an Android terminal application and Linux environment.
+- **Android:** `0.1.0-alpha.4.5.3` (versionCode 28), applicationId `com.fluxshell`, ARM64.
+- **Windows:** FluxShell Desktop `0.1.0-alpha.8.2` (WPF, .NET 10, x64, self-contained установщик).
+- **Relay:** FluxShell Relay `1.0.0` (Node.js, Docker Compose + Caddy, собственный сервер для Sync 2.0 и Remote).
+- Все текущие сборки — **предварительные Alpha-релизы**.
 
-Note that this repository is for the app itself (the user interface and the terminal emulation). For the packages installable inside the app, see [termux/termux-packages](https://github.com/termux/termux-packages).
+> Релизы и артефакты публикуются только в разделе **GitHub Releases**; в репозитории хранятся исходники. Приватные ключи, пароли, API-ключи, keystore и файлы `.env` в репозиторий не добавляются.
 
-Quick how-to about Termux package management is available at [Package Management](https://github.com/termux/termux-packages/wiki/Package-Management). It also has info on how to fix **`repository is under maintenance or down`** errors when running `apt` or `pkg` commands.
+## Содержание
+- [Возможности](#возможности)
+- [Режимы подключения: LAN, Cloud, Self-hosted, AUTO](#режимы-подключения)
+- [Синхронизация 2.0 и E2EE](#синхронизация-20-и-e2ee)
+- [FluxShell Remote](#fluxshell-remote)
+- [Flux AI](#flux-ai)
+- [Встроенное руководство](#встроенное-руководство)
+- [Безопасность](#безопасность)
+- [Установка](#установка)
+- [Сборка из исходников](#сборка-из-исходников)
+- [Самостоятельный Relay](#самостоятельный-relay)
+- [Структура репозитория](#структура-репозитория)
+- [Известные ограничения](#известные-ограничения)
+- [Лицензии](#лицензии)
 
-**We are looking for Termux Android application maintainers.**
+## Возможности
+- **Терминал:** локальный терминал (Termux-оболочка на Android; ConPTY на Windows), вкладки, поиск, настройка шрифта.
+- **SSH:** профили, авторизация по ключу, паролю и через SSH Agent, ProxyJump, проверка ключа сервера, постоянные tmux-сессии (`tmux new-session -A`), автоматическое переподключение и продолжение работы после обрыва.
+- **SFTP и файлы:** двухпанельный файловый менеджер, загрузка/скачивание с прогрессом, отмена и повтор; редактор файлов с поиском/заменой и историей.
+- **Мониторинг серверов:** CPU, RAM, диски, сеть, uptime, процессы, системные службы, Docker/Podman — через SSH.
+- **Flux AI:** Codex (Windows: локально или по SSH; Android: в рабочем пространстве SSH-сервера), OpenCode (Windows, ACP), OpenAI-совместимый API (Windows). Пользователь подключает собственную учётную запись или API-ключ; FluxShell не содержит ключей разработчика и не оплачивает модели.
+- **Sync 2.0 (E2EE):** двусторонняя синхронизация профилей, групп, избранного, ProxyJump, KeepAlive/переподключения, tmux-имён, совместимых настроек терминала/оформления и — только после отдельного согласия — паролей SSH и парольных фраз. Приватные SSH-ключи и API-ключи AI не синхронизируются.
+- **FluxShell Remote:** управление компьютером Windows с телефона Android или другого компьютера Windows: рабочий стол, мышь/клавиатура, сенсорные жесты, мониторы, качество/FPS, только просмотр, буфер обмена, терминал PowerShell/CMD/WSL, файлы, мониторинг, процессы, питание.
+- **Встроенное руководство:** 28 статей на русском и английском, поиск, категории, связанные статьи, 6 пошаговых мастеров настройки; контекстная кнопка «Как пользоваться» в каждом разделе. Работает без интернета.
 
-***
+## Режимы подключения
+| Режим | Что это |
+|---|---|
+| **LAN** | Прямое подключение в локальной сети. Не требует интернета, регистрации и Relay. Синхронизация/привязка — TLS-порт `47823`, Remote — TLS-порт `47824`. |
+| **FluxShell Cloud** | Официальный Relay проекта (если владелец развернул и указал публичный HTTPS-адрес при сборке). Нужны учётная запись и интернет. |
+| **Self-hosted** | Собственный Relay на вашем VPS: произвольный HTTPS-адрес совместимого сервера, собственные пользователи и лимиты. |
+| **AUTO** | Сначала LAN; при недоступности — выбранный пользователем резервный Relay. Переход на официальный Cloud в AUTO выполняется только после явного согласия. |
 
-**NOTICE: Termux may be unstable on Android 12+.** Android OS will kill any (phantom) processes greater than 32 (limit is for all apps combined) and also kill any processes using excessive CPU. You may get `[Process completed (signal 9) - press Enter]` message in the terminal without actually exiting the shell process yourself. Check the related issue [#2366](https://github.com/termux/termux-app/issues/2366), [issue tracker](https://issuetracker.google.com/u/1/issues/205156966), [phantom cached and empty processes docs](https://github.com/agnostic-apollo/Android-Docs/blob/master/en/docs/apps/processes/phantom-cached-and-empty-processes.md) and [this TLDR comment](https://github.com/termux/termux-app/issues/2366#issuecomment-1237468220) on how to disable trimming of phantom and excessive cpu usage processes. A proper docs page will be added later. An option to disable the killing should be available in Android 12L or 13, so upgrade at your own risk if you are on Android 11, specially if you are not rooted.
+Регистрация не требуется для локальной синхронизации и локального удалённого управления. Аккаунт Relay нужен только для интернет-режимов.
 
-***
+## Синхронизация 2.0 и E2EE
+- Протокол v2: **ECDSA P-256** (подписи), **ECDH P-256 + HKDF-SHA256** (ключи), **AES-256-GCM** (шифрование), TLS 1.2/1.3 с проверкой сертификатов.
+- Ключи устройства: Windows — **DPAPI (CurrentUser)**, Android — ключ **Android Keystore** (AES-256-GCM) обёртывает ключи устройства.
+- Привязка: QR-код или ручной ввод адреса и одноразового кода (6 цифр, 5 минут, один раз), взаимное подтверждение по **SAS** (3+3 цифры) на обоих устройствах. Несовпадение SAS отклоняет привязку. Каждый запрос привязки имеет идентификатор `pid`, подтверждение подписывается; инициатор ждёт подтверждения второй стороны до 2 минут.
+- Категории: профили и метаданные ключей, настройки терминала/оформления, пароли/парольные фразы (отдельное согласие). Приватные ключи и AI-ключи не передаются.
+- Конфликты: существенные (удаление против изменения, одновременное изменение секретов) ждут решения пользователя; массовое удаление (>50% и >3 записей категории) приостанавливается. Tombstones хранятся 30 дней. Есть история операций и защита от повторов.
+- Подробно: [`docs/SYNC-PROTOCOL-V2.md`](docs/SYNC-PROTOCOL-V2.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md).
 
-## Contents
-- [Termux App and Plugins](#termux-app-and-plugins)
-- [Installation](#installation)
-- [Uninstallation](#uninstallation)
-- [Important Links](#important-links)
-- [Debugging](#debugging)
-- [For Maintainers and Contributors](#for-maintainers-and-contributors)
-- [Forking](#forking)
-- [Sponsors and Funders](#sponsors-and-funders)
-##
+## FluxShell Remote
+- **Выключен по умолчанию.** На Windows включите «Разрешить удалённое управление этим компьютером» в разделе FluxShell Remote; в «Устройствах» выдайте конкретному доверенному устройству нужные разрешения: просмотр экрана, мышь и клавиатура, терминал, чтение/запись файлов, буфер обмена, программы, питание, мониторинг.
+- **Каждый новый сеанс требует подтверждения на управляемом компьютере** (окно с устройством, отпечатком и списком разрешений). Во время сеанса на экране виден индикатор с кнопкой отключения; отзыв разрешений немедленно завершает сеанс.
+- Транспорт: LAN (порт `47824`, закреплённый TLS + E2EE) или Relay (E2EE поверх WebSocket); режим AUTO переключается на Relay при недоступности LAN.
+- Android-клиент: просмотр рабочего стола, тачпад-жесты (курсор, левый/правый клик, колесо, масштаб 1–4×, панорамирование), переключение мониторов, качество 35–85, FPS 5–30, «Только просмотр», полноэкранный режим, буфер обмена, терминал PowerShell/CMD/WSL, мониторинг, процессы (стоп/запуск), питание с подтверждением, файлы (скачивание/загрузка).
+- Windows-клиент: окно сеанса с мышью/клавиатурой, терминалом, файлами, мониторингом, буфером обмена, питанием.
+- Предварительно разрешённое (unattended) подключение в этой версии **недоступно**. Управление Android с Windows (Android как хост) не реализовано. FluxShell не обходит UAC и не использует скрытый доступ.
 
+## Flux AI
+- **Codex:** официальный CLI OpenAI, устанавливается и авторизуется пользователем по документации OpenAI; FluxShell запускает его локально или по SSH (Windows) и в рабочем пространстве SSH-сервера (Android).
+- **OpenCode:** панель ACP в Flux AI на Windows; на Android отдельной панели нет — CLI можно запускать в терминале/tmux.
+- **OpenAI-совместимый API (Windows):** пользователь указывает собственный Base URL, API-ключ и модель, проверяет соединение; ключ хранится в DPAPI и не синхронизируется. Android-панели совместимого API нет.
+- Пользователь самостоятельно оплачивает использование платных моделей. API-ключ разработчика FluxShell не используется и не существует.
 
+## Встроенное руководство
+- Windows: раздел **«Помощь»** в боковой панели, кнопка **«Как пользоваться»** в заголовке каждого раздела (открывает контекстную статью в отдельном окне, не сбрасывая введённые данные), карточка в «Настройках».
+- Android: **«Помощь и руководство»** на главном экране и в «Настройках», кнопка-справка в заголовке экранов, кнопки «?» в ключевых разделах.
+- Единый источник: [`docs/help/help.json`](docs/help/help.json) (идентичен `desktop/src/FluxShell.Desktop/Assets/help/help.json` и `app/src/main/assets/flux-help/help.json`). Справка открывается на русском или английском без интернета.
 
-## Termux App and Plugins
+## Безопасность
+- Секреты не хранятся в исходниках и не коммитятся; конфигурация Relay генерируется при развёртывании (`.env`, права 600) и не входит в репозиторий.
+- Relay хранит и пересылает только непрозрачные зашифрованные конверты; администратор Relay не может расшифровать пользовательские данные или управлять устройствами.
+- Пароли Relay: scrypt; MFA: TOTP; защита от перебора; лимиты трафика/устройств/соединений; журналы без секретов.
+- Диагностика Remote содержит только порты, операции, решения и коды ошибок — без паролей, ключей, содержимого экрана, файлов и буфера обмена.
+- Модель угроз и отчёт: [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`docs/SECURITY-REPORT.md`](docs/SECURITY-REPORT.md). Сообщения об уязвимостях — см. [`SECURITY.md`](SECURITY.md).
 
-The core [Termux](https://github.com/termux/termux-app) app comes with the following optional plugin apps.
+## Установка
+- **Android:** скачайте подписанный ARM64 APK из GitHub Releases (`FluxShell-0.1.0-alpha.4.5.3-arm64.apk`, подписан существующим сертификатом FluxShell, SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`). Устанавливается поверх предыдущих версий с тем же сертификатом (versionCode 28 > предыдущих) с сохранением данных.
+- **Windows:** скачайте `FluxShell-0.1.0-alpha.8.2-Setup-x64.exe` из GitHub Releases (self-contained, .NET 10 не требуется отдельно). Устанавливается поверх предыдущих версий; пользовательские данные сохраняются.
+- **Relay:** см. [`relay/README.md`](relay/README.md) и раздел ниже.
+- Все сборки помечены как предварительные **Alpha**; перед использованием на важных данных сделайте резервные копии.
 
-- [Termux:API](https://github.com/termux/termux-api)
-- [Termux:Boot](https://github.com/termux/termux-boot)
-- [Termux:Float](https://github.com/termux/termux-float)
-- [Termux:Styling](https://github.com/termux/termux-styling)
-- [Termux:Tasker](https://github.com/termux/termux-tasker)
-- [Termux:Widget](https://github.com/termux/termux-widget)
-##
+## Сборка из исходников
+Полные инструкции: [`docs/BUILDING.md`](docs/BUILDING.md). Кратко:
+```bash
+# Android (ARM64, unsigned release; F-Droid variant: add -PfluxshellFdroid=true)
+bash scripts/fetch-flux-bootstrap.sh
+bash scripts/build-flux-askpass.sh
+./gradlew :app:assembleRelease            # или :app:assembleRelease -PfluxshellFdroid=true
 
+# Windows Desktop (.NET 10 SDK, Windows)
+dotnet build desktop/src/FluxShell.Desktop/FluxShell.Desktop.csproj -c Release -r win-x64 --self-contained true
+dotnet build desktop/tests/RemoteHostChecks/RemoteHostChecks.csproj -c Release
+powershell -ExecutionPolicy Bypass -File desktop/installer/build-installer.ps1
 
-
-## Installation
-
-Latest version is `v0.118.3`.
-
-**NOTICE: It is highly recommended that you update to `v0.118.0` or higher ASAP for various bug fixes, including a critical world-readable vulnerability reported [here](https://termux.github.io/general/2022/02/15/termux-apps-vulnerability-disclosures.html). See [below](#google-play-store-experimental-branch) for information regarding Termux on Google Play.**
-
-Termux can be obtained through various sources listed below for **only** Android `>= 7` with full support for apps and packages.
-
-Support for both app and packages was dropped for Android `5` and `6` on [2020-01-01](https://www.reddit.com/r/termux/comments/dnzdbs/end_of_android56_support_on_20200101/) at `v0.83`, however it was re-added just for the app *without any support for package updates* on [2022-05-24](https://github.com/termux/termux-app/pull/2740) via the [GitHub](#github) sources. Check [here](https://github.com/termux/termux-app/wiki/Termux-on-android-5-or-6) for the details.
-
-The APK files of different sources are signed with different signature keys. The `Termux` app and all its plugins use the same [`sharedUserId`](https://developer.android.com/guide/topics/manifest/manifest-element) `com.termux` and so all their APKs installed on a device must have been signed with the same signature key to work together and so they must all be installed from the same source. Do not attempt to mix them together, i.e do not try to install an app or plugin from `F-Droid` and another one from a different source like `GitHub`. Android Package Manager will also normally not allow installation of APKs with different signatures and you will get errors on installation like `App not installed`, `Failed to install due to an unknown error`, `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, `INSTALL_FAILED_SHARED_USER_INCOMPATIBLE`, `signatures do not match previously installed version`, etc. This restriction can be bypassed with root or with custom roms.
-
-If you wish to install from a different source, then you must **uninstall any and all existing Termux or its plugin app APKs** from your device first, then install all new APKs from the same new source. Check [Uninstallation](#uninstallation) section for details. You may also want to consider [Backing up Termux](https://wiki.termux.dev/wiki/Backing_up_Termux) before the uninstallation so that you can restore it after re-installing from Termux different source.
-
-In the following paragraphs, *"bootstrap"* refers to the minimal packages that are shipped with the `termux-app` itself to start a working shell environment. Its zips are built and released [here](https://github.com/termux/termux-packages/releases).
-
-### F-Droid
-
-Termux application can be obtained from `F-Droid` from [here](https://f-droid.org/en/packages/com.termux/).
-
-You **do not** need to download the `F-Droid` app (via the `Download F-Droid` link) to install Termux. You can download the Termux APK directly from the site by clicking the `Download APK` link at the bottom of each version section.
-
-It usually takes a few days (or even a week or more) for updates to be available on `F-Droid` once an update has been released on `GitHub`. The `F-Droid` releases are built and published by `F-Droid` once they [detect](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/com.termux.yml) a new `GitHub` release. The Termux maintainers **do not** have any control over the building and publishing of the Termux apps on `F-Droid`. Moreover, the Termux maintainers also do not have access to the APK signing keys of `F-Droid` releases, so we cannot release an APK ourselves on `GitHub` that would be compatible with `F-Droid` releases.
-
-The `F-Droid` app often may not notify you of updates and you will manually have to do a pull down swipe action in the `Updates` tab of the app for it to check updates. Make sure battery optimizations are disabled for the app, check https://dontkillmyapp.com/ for details on how to do that.
-
-Only a universal APK is released, which will work on all supported architectures. The APK and bootstrap installation size will be `~180MB`. `F-Droid` does [not support](https://github.com/termux/termux-app/pull/1904) architecture specific APKs.
-
-### GitHub
-
-Termux application can be obtained on `GitHub` either from [`GitHub Releases`](https://github.com/termux/termux-app/releases) for version `>= 0.118.0` or from [`GitHub Build Action`](https://github.com/termux/termux-app/actions/workflows/debug_build.yml?query=branch%3Amaster+event%3Apush) workflows. **For android `>= 7`, only install `apt-android-7` variants. For android `5` and `6`, only install `apt-android-5` variants.**
-
-The APKs for `GitHub Releases` will be listed under `Assets` drop-down of a release. These are automatically attached when a new version is released.
-
-The APKs for `GitHub Build` action workflows will be listed under `Artifacts` section of a workflow run. These are created for each commit/push done to the repository and can be used by users who don't want to wait for releases and want to try out the latest features immediately or want to test their pull requests. Note that for action workflows, you need to be [**logged into a `GitHub` account**](https://github.com/login) for the `Artifacts` links to be enabled/clickable. If you are using the [`GitHub` app](https://github.com/mobile), then make sure to open workflow link in a browser like Chrome or Firefox that has your GitHub account logged in since the in-app browser may not be logged in.
-
-The APKs for both of these are [`debuggable`](https://developer.android.com/studio/debug) and are compatible with each other but they are not compatible with other sources.
-
-Both universal and architecture specific APKs are released. The APK and bootstrap installation size will be `~180MB` if using universal and `~120MB` if using architecture specific. Check [here](https://github.com/termux/termux-app/issues/2153) for details.
-
-**Security warning**: APK files on GitHub are signed with a test key that has been [shared with community](https://github.com/termux/termux-app/blob/master/app/testkey_untrusted.jks). This IS NOT an official developer key and everyone can use it to generate releases for own testing. Be very careful when using Termux GitHub builds obtained elsewhere except https://github.com/termux/termux-app. Everyone is able to use it to forge a malicious Termux update installable over the GitHub build. Think twice about installing Termux builds distributed via Telegram or other social media. If your device get caught by malware, we will not be able to help you.
-
-The [test key](https://github.com/termux/termux-app/blob/master/app/testkey_untrusted.jks) shall not be used to impersonate @termux and can't be used for this anyway. This key is not trusted by us and it is quite easy to detect its use in user generated content.
-
-<details>
-<summary>Keystore information</summary>
-
+# Relay (Node.js 22.5+ / Docker)
+cd relay && node --test tests/ && docker compose up -d --build
 ```
-Alias name: alias
-Creation date: Oct 4, 2019
-Entry type: PrivateKeyEntry
-Certificate chain length: 1
-Certificate[1]:
-Owner: CN=APK Signer, OU=Earth, O=Earth
-Issuer: CN=APK Signer, OU=Earth, O=Earth
-Serial number: 29be297b
-Valid from: Wed Sep 04 02:03:24 EEST 2019 until: Tue Oct 26 02:03:24 EEST 2049
-Certificate fingerprints:
-         SHA1: 51:79:55:EA:BF:69:FC:05:7C:41:C7:D3:79:DB:BC:EF:20:AD:85:F2
-         SHA256: B6:DA:01:48:0E:EF:D5:FB:F2:CD:37:71:B8:D1:02:1E:C7:91:30:4B:DD:6C:4B:F4:1D:3F:AA:BA:D4:8E:E5:E1
-Signature algorithm name: SHA1withRSA (disabled)
-Subject Public Key Algorithm: 2048-bit RSA key
-Version: 3
+F-Droid: [`docs/fdroid/README.md`](docs/fdroid/README.md). Подпись релизного APK выполняется только существующим ключом FluxShell; пароль не хранится в репозитории.
+
+## Самостоятельный Relay
+FluxShell Relay (`relay/`) — самостоятельный сервер (Node.js 24, SQLite, без npm-зависимостей): аккаунты, TOTP MFA, приглашения, лимиты, непрозрачная очередь сообщений, админ-панель `/admin/`, health-check `/healthz`, резервное копирование. Развёртывание на Ubuntu 24.04: `node scripts/gen-secrets.mjs relay.example.com`, затем `docker compose up -d --build` (Caddy автоматически получает HTTPS). Пользовательские SSH/RDP-порты пробрасывать не нужно. Пошагово — [`relay/README.md`](relay/README.md).
+
+## Структура репозитория
 ```
-
-</details>
-
-### Google Play Store **(Experimental branch)**
-
-There is currently a build of Termux available on Google Play for Android 11+ devices, with extensive adjustments in order to pass policy requirements there. This is under development and has missing functionality and bugs (see [here](https://github.com/termux-play-store/) for status updates) compared to the stable F-Droid build, which is why most users who can should still use F-Droid or GitHub build as mentioned above.
-
-Currently, Google Play will try to update installations away from F-Droid ones. Updating will still fail as [sharedUserId](https://developer.android.com/guide/topics/manifest/manifest-element#uid) has been removed. A planned 0.118.1 F-Droid release will fix this by setting a higher version code than used for the PlayStore app. Meanwhile, to prevent Google Play from attempting to download and then fail to install the Google Play releases over existing installations, you can open the Termux apps pages on Google Play and then click on the 3 dots options button in the top right and then disable the Enable auto update toggle. However, the Termux apps updates will still show in the PlayStore app updates list.
-
-If you want to help out with testing the Google Play build (or cannot install Termux from other sources), be aware that it's built from a separate repository (https://github.com/termux-play-store/) - be sure to report issues [there](https://github.com/termux-play-store/termux-issues/issues/new/choose), as any issues encountered might very well be specific to that repository.
-
-## Uninstallation
-
-Uninstallation may be required if a user doesn't want Termux installed in their device anymore or is switching to a different [install source](#installation). You may also want to consider [Backing up Termux](https://wiki.termux.com/wiki/Backing_up_Termux) before the uninstallation.
-
-To uninstall Termux completely, you must uninstall **any and all existing Termux or its plugin app APKs** listed in [Termux App and Plugins](#termux-app-and-plugins).
-
-Go to `Android Settings` -> `Applications` and then look for those apps. You can also use the search feature if it’s available on your device and search `termux` in the applications list.
-
-Even if you think you have not installed any of the plugins, it's strongly suggested to go through the application list in Android settings and double-check.
-##
-
-
-
-## Important Links
-
-### Community
-All community links are available [here](https://wiki.termux.com/wiki/Community).
-
-The main ones are the following.
-
-- [Termux Reddit community](https://reddit.com/r/termux)
-- [Termux User Matrix Channel](https://matrix.to/#/#termux_termux:gitter.im) ([Gitter](https://gitter.im/termux/termux))
-- [Termux Dev Matrix Channel](https://matrix.to/#/#termux_dev:gitter.im) ([Gitter](https://gitter.im/termux/dev))
-- [Termux X (Twitter)](https://twitter.com/termuxdevs)
-- [Termux Support Email](mailto:support@termux.dev)
-
-### Wikis
-
-- [Termux Wiki](https://wiki.termux.com/wiki/)
-- [Termux App Wiki](https://github.com/termux/termux-app/wiki)
-- [Termux Packages Wiki](https://github.com/termux/termux-packages/wiki)
-
-### Miscellaneous
-- [FAQ](https://wiki.termux.com/wiki/FAQ)
-- [Termux File System Layout](https://github.com/termux/termux-packages/wiki/Termux-file-system-layout)
-- [Differences From Linux](https://wiki.termux.com/wiki/Differences_from_Linux)
-- [Package Management](https://wiki.termux.com/wiki/Package_Management)
-- [Remote Access](https://wiki.termux.com/wiki/Remote_Access)
-- [Backing up Termux](https://wiki.termux.com/wiki/Backing_up_Termux)
-- [Terminal Settings](https://wiki.termux.com/wiki/Terminal_Settings)
-- [Touch Keyboard](https://wiki.termux.com/wiki/Touch_Keyboard)
-- [Android Storage and Sharing Data with Other Apps](https://wiki.termux.com/wiki/Internal_and_external_storage)
-- [Android APIs](https://wiki.termux.com/wiki/Termux:API)
-- [Moved Termux Packages Hosting From Bintray to IPFS](https://github.com/termux/termux-packages/issues/6348)
-- [Running Commands in Termux From Other Apps via `RUN_COMMAND` intent](https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent)
-- [Termux and Android 10](https://github.com/termux/termux-packages/wiki/Termux-and-Android-10)
-
-
-### Terminal
-
-<details>
-<summary></summary>
-
-### Terminal resources
-
-- [XTerm control sequences](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html)
-- [vt100.net](https://vt100.net/)
-- [Terminal codes (ANSI and terminfo equivalents)](https://wiki.bash-hackers.org/scripting/terminalcodes)
-
-### Terminal emulators
-
-- VTE (libvte): Terminal emulator widget for GTK+, mainly used in gnome-terminal. [Source](https://github.com/GNOME/vte), [Open Issues](https://bugzilla.gnome.org/buglist.cgi?quicksearch=product%3A%22vte%22+), and [All (including closed) issues](https://bugzilla.gnome.org/buglist.cgi?bug_status=RESOLVED&bug_status=VERIFIED&chfield=resolution&chfieldfrom=-2000d&chfieldvalue=FIXED&product=vte&resolution=FIXED).
-
-- iTerm 2: OS X terminal application. [Source](https://github.com/gnachman/iTerm2), [Issues](https://gitlab.com/gnachman/iterm2/issues) and [Documentation](https://iterm2.com/documentation.html) (which includes [iTerm2 proprietary escape codes](https://iterm2.com/documentation-escape-codes.html)).
-
-- Konsole: KDE terminal application. [Source](https://projects.kde.org/projects/kde/applications/konsole/repository), in particular [tests](https://projects.kde.org/projects/kde/applications/konsole/repository/revisions/master/show/tests), [Bugs](https://bugs.kde.org/buglist.cgi?bug_severity=critical&bug_severity=grave&bug_severity=major&bug_severity=crash&bug_severity=normal&bug_severity=minor&bug_status=UNCONFIRMED&bug_status=NEW&bug_status=ASSIGNED&bug_status=REOPENED&product=konsole) and [Wishes](https://bugs.kde.org/buglist.cgi?bug_severity=wishlist&bug_status=UNCONFIRMED&bug_status=NEW&bug_status=ASSIGNED&bug_status=REOPENED&product=konsole).
-
-- hterm: JavaScript terminal implementation from Chromium. [Source](https://github.com/chromium/hterm), including [tests](https://github.com/chromium/hterm/blob/master/js/hterm_vt_tests.js), and [Google group](https://groups.google.com/a/chromium.org/forum/#!forum/chromium-hterm).
-
-- xterm: The grandfather of terminal emulators. [Source](https://invisible-island.net/datafiles/release/xterm.tar.gz).
-
-- Connectbot: Android SSH client. [Source](https://github.com/connectbot/connectbot)
-
-- Android Terminal Emulator: Android terminal app which Termux terminal handling is based on. Inactive. [Source](https://github.com/jackpal/Android-Terminal-Emulator).
-</details>
-
-##
-
-
-
-### Debugging
-
-You can help debug problems of the `Termux` app and its plugins by setting appropriate `logcat` `Log Level` in `Termux` app settings -> `<APP_NAME>` -> `Debugging` -> `Log Level` (Requires `Termux` app version `>= 0.118.0`). The `Log Level` defaults to `Normal` and log level `Verbose` currently logs additional information. Its best to revert log level to `Normal` after you have finished debugging since private data may otherwise be passed to `logcat` during normal operation and moreover, additional logging increases execution time.
-
-The plugin apps **do not execute the commands themselves** but send execution intents to `Termux` app, which has its own log level which can be set in `Termux` app settings -> `Termux` -> `Debugging` -> `Log Level`. So you must set log level for both `Termux` and the respective plugin app settings to get all the info.
-
-Once log levels have been set, you can run the `logcat` command in `Termux` app terminal to view the logs in realtime (`Ctrl+c` to stop) or use `logcat -d > logcat.txt` to take a dump of the log. You can also view the logs from a PC over `ADB`. For more information, check official android `logcat` guide [here](https://developer.android.com/studio/command-line/logcat).
-
-Moreover, users can generate termux files `stat` info and `logcat` dump automatically too with terminal's long hold options menu `More` -> `Report Issue` option and selecting `YES` in the prompt shown to add debug info. This can be helpful for reporting and debugging other issues. If the report generated is too large, then `Save To File` option in context menu (3 dots on top right) of `ReportActivity` can be used and the file viewed/shared instead.
-
-Users must post complete report (optionally without sensitive info) when reporting issues. Issues opened with **(partial) screenshots of error reports** instead of text will likely be automatically closed/deleted.
-
-##### Log Levels
-
-- `Off` - Log nothing.
-- `Normal` - Start logging error, warn and info messages and stacktraces.
-- `Debug` - Start logging debug messages.
-- `Verbose` - Start logging verbose messages.
-##
-
-
-
-## For Maintainers and Contributors
-
-The [termux-shared](termux-shared) library was added in [`v0.109`](https://github.com/termux/termux-app/releases/tag/v0.109). It defines shared constants and utils of the Termux app and its plugins. It was created to allow for the removal of all hardcoded paths in the Termux app. Some of the termux plugins are using this as well and rest will in future. If you are contributing code that is using a constant or a util that may be shared, then define it in `termux-shared` library if it currently doesn't exist and reference it from there. Update the relevant changelogs as well. Pull requests using hardcoded values **will/should not** be accepted. Termux app and plugin specific classes must be added under `com.termux.shared.termux` package and general classes outside it. The [`termux-shared` `LICENSE`](termux-shared/LICENSE.md) must also be checked and updated if necessary when contributing code. The licenses of any external library or code must be honoured.
-
-The main Termux constants are defined by [`TermuxConstants`](https://github.com/termux/termux-app/blob/master/termux-shared/src/main/java/com/termux/shared/termux/TermuxConstants.java) class. It also contains information on how to fork Termux or build it with your own package name. Changing the package name will require building the bootstrap zip packages and other packages with the new `$PREFIX`, check [Building Packages](https://github.com/termux/termux-packages/wiki/Building-packages) for more info.
-
-Check [Termux Libraries](https://github.com/termux/termux-app/wiki/Termux-Libraries) for how to import termux libraries in plugin apps and [Forking and Local Development](https://github.com/termux/termux-app/wiki/Termux-Libraries#forking-and-local-development) for how to update termux libraries for plugins.
-
-The `versionName` in `build.gradle` files of Termux and its plugin apps must follow the [semantic version `2.0.0` spec](https://semver.org/spec/v2.0.0.html) in the format `major.minor.patch(-prerelease)(+buildmetadata)`. When bumping `versionName` in `build.gradle` files and when creating a tag for new releases on GitHub, make sure to include the patch number as well, like `v0.1.0` instead of just `v0.1`. The `build.gradle` files and `attach_debug_apks_to_release` workflow validates the version as well and the build/attachment will fail if `versionName` does not follow the spec.
-
-### Commit Messages Guidelines
-
-Commit messages **must** use the [Conventional Commits](https://www.conventionalcommits.org) spec so that chagelogs as per the [Keep a Changelog](https://github.com/olivierlacan/keep-a-changelog) spec can automatically be generated by the [`create-conventional-changelog`](https://github.com/termux/create-conventional-changelog) script, check its repo for further details on the spec. **The first letter for `type` and `description` must be capital and description should be in the present tense.** The space after the colon `:` is necessary. For a breaking change, add an exclamation mark `!` before the colon `:`, so that it is highlighted in the chagelog automatically.
-
+/                 Android-проект (F-Droid-совместимая структура Termux/FluxShell)
+app/              Android-приложение (Java), assets/flux-help, тесты
+fastlane/         Метаданные и изображения F-Droid
+docs/             Документация: протоколы, архитектура, угрозы, отчёты, сборка, F-Droid, справка
+desktop/          FluxShell Desktop (C#/WPF .NET 10): src, tests, installer, docs
+relay/            FluxShell Relay (Node.js): src, public, scripts, tests, Docker
+screenshots/      Актуальные скриншоты интерфейса (без персональных данных)
+CHANGELOG.md      История изменений
 ```
-<type>[optional scope]: <description>
+Артефакты (APK, Setup.exe, архивы Relay, SHA256SUMS) находятся только в GitHub Releases и не хранятся в git.
 
-[optional body]
+## Известные ограничения
+- Это **alpha**-сборки; возможны ошибки и несовместимости.
+- Android-клиент Remote и межплатформенное взаимодействие проверены автономными JVM/интеграционными тестами и сборкой, но **не проверялись на физическом Android-устройстве** в текущем окружении.
+- Реальные сеансы **Android Remote ↔ Windows** и работа **Relay через интернет** на реальных сетях/WSS не проверялись; проверены LAN-интеграция (реальный TLS/E2EE хост ↔ Java-харнес протокола Android) и Relay на loopback.
+- Docker Compose/Caddy/HTTPS не запускались в среде разработки (нет Docker); проверен прямой запуск Relay через Node.
+- Android как управляемый хост Remote и предварительно разрешённый (unattended) доступ отсутствуют.
+- На Android нет встроенной панели OpenCode и OpenAI-совместимого API (доступны в Windows; CLI можно запускать в терминале).
+- Ключи устройства: ротация требует перепривязки; Android синхронизирует пароли входа, парольные фразы ключей материализуются только на Windows.
+- Независимый аудит безопасности и проверка воспроизводимости APK не проводились.
 
-[optional footer(s)]
-```
+## Лицензии
+FluxShell Android основан на Termux и распространяется под **GPL-3.0-only** с исключениями, перечисленными в [`LICENSE.md`](LICENSE.md) и [`termux-shared/LICENSE.md`](termux-shared/LICENSE.md). FluxShell Desktop и FluxShell Relay — **GPL-3.0-only** ([`desktop/LICENSE.md`](desktop/LICENSE.md), [`relay/LICENSE.md`](relay/LICENSE.md)). Сводка компонентов и зависимостей: [`docs/LICENSES.md`](docs/LICENSES.md).
 
-**Only the `types` listed below must be used exactly as they are used in the changelog headings.** For example, `Added: Add foo`, `Added|Fixed: Add foo and fix bar`, `Changed!: Change baz as a breaking change`, etc. You can optionally add a scope as well, like `Fixed(terminal): Fix some bug`. **Do not use anything else as type, like `add` instead of `Added`, etc.**
+---
 
-- **Added** for new features.
-- **Changed** for changes in existing functionality.
-- **Deprecated** for soon-to-be removed features.
-- **Removed** for now removed features.
-- **Fixed** for any bug fixes.
-- **Security** in case of vulnerabilities.
-##
+## English
+FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-control tool for Android and Windows, with no ads, mandatory registration or paid subscriptions. It is based on Termux (GPL-3.0-only, see `LICENSE.md`).
 
+**Current preview versions:** Android `0.1.0-alpha.4.5.3` (versionCode 28, `com.fluxshell`, ARM64), Windows Desktop `0.1.0-alpha.8.2` (WPF/.NET 10, x64 self-contained), Relay `1.0.0` (Node.js, Docker Compose + Caddy). All builds are **pre-release Alpha** versions. Release artifacts are published **only in GitHub Releases**, never committed to git.
 
+### Features
+- **Terminal:** local shell (Termux shell on Android, ConPTY on Windows), tabs, search, font settings.
+- **SSH:** profiles, key/password/SSH Agent auth, ProxyJump, host-key verification, persistent tmux sessions, automatic reconnect and resuming work after drops.
+- **SFTP & files:** dual-pane file manager, upload/download with progress, cancel and retry; editor with search/replace and edit history.
+- **Server monitoring:** CPU, RAM, disks, network, uptime, processes, services, Docker/Podman over SSH.
+- **Flux AI:** Codex (Windows local/SSH; Android inside the SSH workspace), OpenCode (Windows ACP), OpenAI-compatible API (Windows). You connect your own account/API key; FluxShell ships no developer keys and does not pay for models.
+- **Sync 2.0 (E2EE):** two-way sync of profiles, groups, favorites, ProxyJump, KeepAlive/reconnect, tmux names, compatible terminal/appearance settings and — only with separate consent — SSH passwords and key passphrases. Private SSH keys and AI API keys are never synced.
+- **FluxShell Remote:** control a Windows PC from an Android phone or another Windows PC: desktop view, mouse/keyboard, touch gestures, monitors, quality/FPS, view-only, clipboard, PowerShell/CMD/WSL terminal, files, monitoring, processes, power. Remote is **off by default**, permissions are per trusted device, and **every session requires confirmation on the managed PC**; a visible indicator and instant disconnect are always present. Unattended access is not available in this release; Android-as-host is not implemented.
+- **Built-in guide:** 28 offline articles in Russian and English, search, categories, related articles and 6 setup wizards; contextual "How to use" help in every section. Offline only.
 
-## Forking
+### Connection modes
+- **LAN:** direct local-network connection, no internet/account/Relay. Sync/pairing TLS port `47823`, Remote TLS port `47824`.
+- **FluxShell Cloud:** official project Relay (when deployed by the owner and its public HTTPS URL is configured at build time).
+- **Self-hosted:** your own Relay on your VPS with any compatible HTTPS URL.
+- **AUTO:** LAN first, then the user-configured fallback Relay; switching to the official Cloud in AUTO requires explicit consent. No registration is needed for local sync or local remote control.
 
-- Check [`TermuxConstants`](https://github.com/termux/termux-app/blob/master/termux-shared/src/main/java/com/termux/shared/termux/TermuxConstants.java) javadocs for instructions on what changes to make in the app to change package name.
-- You also need to recompile bootstrap zip for the new package name. Check [building bootstrap](https://github.com/termux/termux-packages/wiki/For-maintainers#build-bootstrap-archives), [here](https://github.com/termux/termux-app/issues/1983) and [here](https://github.com/termux/termux-app/issues/2081#issuecomment-865280111).
-- Currently, not all plugins use `TermuxConstants` from `termux-shared` library and have hardcoded `com.termux` values and will need to be manually patched.
-- If forking termux plugins, check [Forking and Local Development](https://github.com/termux/termux-app/wiki/Termux-Libraries#forking-and-local-development) for info on how to use termux libraries for plugins.
-##
+### Security summary
+- Protocol v2: ECDSA P-256 signatures, ECDH P-256 + HKDF-SHA256 key agreement, AES-256-GCM, TLS 1.2/1.3 with certificate validation; per-device identities protected by Windows DPAPI (CurrentUser) and Android Keystore; purpose-separated keys for sync/remote/control/pairing; replay protection.
+- Pairing uses a one-time 6-digit code (5 min, single use) and mutual SAS comparison (3+3 digits); SAS mismatch rejects pairing; requests are correlated by a signed `pid`; the initiator waits up to 2 minutes for the other side's confirmation.
+- Relay stores/forwards only opaque encrypted envelopes; it cannot decrypt content or control devices. Relay passwords use scrypt, MFA uses TOTP, with brute-force lockout and per-user limits.
+- Diagnostics contain no passwords, keys, screen/file/clipboard content. See [`docs/SECURITY-REPORT.md`](docs/SECURITY-REPORT.md), [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`SECURITY.md`](SECURITY.md).
 
+### Install / build
+- **Android:** signed ARM64 APK from GitHub Releases (`FluxShell-0.1.0-alpha.4.5.3-arm64.apk`, existing FluxShell certificate SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`, installs over previous versions keeping data).
+- **Windows:** `FluxShell-0.1.0-alpha.8.2-Setup-x64.exe` from GitHub Releases (self-contained).
+- **Build:** see [`docs/BUILDING.md`](docs/BUILDING.md); F-Droid notes in [`docs/fdroid/README.md`](docs/fdroid/README.md). Release signing uses only the existing FluxShell key; its password is never stored in the repository.
+- **Relay:** see [`relay/README.md`](relay/README.md) (`node scripts/gen-secrets.mjs <domain>` then `docker compose up -d --build` on Ubuntu 24.04).
 
+### Known limitations
+- Alpha quality; features may change.
+- The Android Remote client and cross-platform pairing/sync logic were verified by JVM vector tests, a real TLS/E2EE integration host and compilation; they were **not run on a physical Android device** in the current environment.
+- Real **Android Remote ↔ Windows** sessions and **Relay over the internet/WSS** were not exercised; LAN integration (real Desktop host ↔ Java Android-protocol harness) and loopback Relay tests were.
+- Docker Compose/Caddy/HTTPS were not run in the development environment; Relay was tested directly with Node on loopback.
+- No unattended access and no Android-as-host remote control.
+- No built-in OpenCode or OpenAI-compatible API panels on Android (CLI tools can be run in the terminal).
+- No independent security audit or reproducible-build verification yet.
 
-## Sponsors and Funders
-
-[<img alt="GitHub Accelerator" width="25%" src="site/assets/sponsors/github.png" />](https://github.com)  
-*[GitHub Accelerator](https://github.com/accelerator) ([1](https://github.blog/2023-04-12-github-accelerator-our-first-cohort-and-whats-next))*
-
-&nbsp;
-
-[<img alt="GitHub Secure Open Source Fund" width="25%" src="site/assets/sponsors/github.png" />](https://github.com)  
-*[GitHub Secure Open Source Fund](https://resources.github.com/github-secure-open-source-fund) ([1](https://github.blog/open-source/maintainers/securing-the-supply-chain-at-scale-starting-with-71-important-open-source-projects), [2](https://termux.dev/en/posts/general/2025/08/11/termux-selected-for-github-secure-open-source-fund-session-2.html))*
-
-&nbsp;
-
-[<img alt="NLnet NGI Mobifree" width="25%" src="site/assets/sponsors/nlnet-ngi-mobifree.png" />](https://nlnet.nl/mobifree)  
-*[NLnet NGI Mobifree](https://nlnet.nl/mobifree) ([1](https://nlnet.nl/news/2024/20241111-NGI-Mobifree-grants.html), [2](https://termux.dev/en/posts/general/2024/11/11/termux-selected-for-nlnet-ngi-mobifree-grant.html))*
-
-&nbsp;
-
-[<img alt="Cloudflare" width="25%" src="site/assets/sponsors/cloudflare.png" />](https://www.cloudflare.com)  
-*[Cloudflare](https://www.cloudflare.com) ([1](https://packages-cf.termux.dev))*
+### Licences
+Android is based on Termux under GPL-3.0-only with exceptions in `LICENSE.md` / `termux-shared/LICENSE.md`; Desktop and Relay are GPL-3.0-only (`desktop/LICENSE.md`, `relay/LICENSE.md`). Component and dependency summary: [`docs/LICENSES.md`](docs/LICENSES.md).

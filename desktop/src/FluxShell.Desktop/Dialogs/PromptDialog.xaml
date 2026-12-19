@@ -1,0 +1,94 @@
+<Window x:Class="FluxShell.Desktop.Dialogs.PromptDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FluxShell.Desktop.Controls"
+        Title="FluxShell"
+        Width="470"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Foreground="{StaticResource Brush.Text}">
+    <Border Background="{StaticResource Brush.Surface}"
+            BorderBrush="{StaticResource Brush.BorderStrong}"
+            BorderThickness="1"
+            CornerRadius="16">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Padding="22,18,14,14"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown"
+                    Background="Transparent">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="34" Height="34" CornerRadius="10"
+                            Background="{StaticResource Brush.EmeraldBg}"
+                            BorderBrush="{StaticResource Brush.EmeraldBorder}"
+                            BorderThickness="1">
+                        <controls:FluxIcon Data="{StaticResource Icon.UiInfo}"
+                                           Width="17" Height="17"
+                                           Foreground="{StaticResource Brush.Emerald}" />
+                    </Border>
+                    <TextBlock x:Name="TitleText"
+                               Grid.Column="1"
+                               Margin="12,0,10,0"
+                               VerticalAlignment="Center"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource Brush.Text}"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="2"
+                            Style="{StaticResource Button.TabClose}"
+                            Click="Cancel_Click"
+                            ToolTip="Esc">
+                        <controls:FluxIcon Data="{StaticResource Icon.TabClose}"
+                                           Width="12" Height="12"
+                                           Foreground="{StaticResource Brush.TextSecondary}" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <TextBlock x:Name="MessageText"
+                           Margin="22,0,22,0"
+                           Foreground="{StaticResource Brush.TextSecondary}"
+                           FontSize="12.5"
+                           TextWrapping="Wrap"
+                           LineHeight="18" />
+            </ScrollViewer>
+            <StackPanel Grid.Row="2">
+                <TextBox x:Name="ValueBox"
+                         Style="{StaticResource Input.Text}"
+                         Margin="22,12,22,0" />
+                <WrapPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Margin="22,16,22,22">
+                    <Button x:Name="CancelButton"
+                            Style="{StaticResource Button.Secondary}"
+                            Margin="0,0,8,0"
+                            IsCancel="True"
+                            Click="Cancel_Click" />
+                    <Button x:Name="ConfirmButton"
+                            Style="{StaticResource Button.Primary}"
+                            IsDefault="True"
+                            Click="Confirm_Click" />
+                </WrapPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

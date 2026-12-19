@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <plurals name="flux_notification_sessions">
+    <item quantity="one">%d session</item>
+    <item quantity="other">%d sessions</item>
+  </plurals>
+  <plurals name="flux_notification_tasks">
+    <item quantity="one">%d task</item>
+    <item quantity="other">%d tasks</item>
+  </plurals>
+  <string name="flux_notification_guard_on">Guard enabled</string>
+  <string name="flux_notification_guard_off">Guard disabled</string>
+  <string name="flux_notification_guard_enable">Enable guard</string>
+  <string name="flux_notification_guard_disable">Disable guard</string>
+  <string name="flux_guard_network_detected">Network detected</string>
+  <string name="flux_guard_network_lost">Network lost</string>
+  <string name="flux_guard_network_waiting">Waiting for network</string>
+  <string name="flux_guard_network_unavailable">Network status unavailable</string>
+</resources>

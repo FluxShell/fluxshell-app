@@ -1,0 +1,220 @@
+<UserControl x:Class="FluxShell.Desktop.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:FluxShell.Desktop.Controls"
+             Background="Transparent"
+             Foreground="{StaticResource Brush.Text}"
+             FontFamily="Segoe UI Variable Text, Segoe UI">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Focusable="False">
+        <StackPanel x:Name="RootPanel" Margin="26,24,28,30" MaxWidth="980" HorizontalAlignment="Left">
+
+            <!-- Language -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="36" Height="36" CornerRadius="10"
+                                Background="{StaticResource Brush.EmeraldBg}"
+                                BorderBrush="{StaticResource Brush.EmeraldBorder}"
+                                BorderThickness="1">
+                            <controls:FluxIcon Data="{StaticResource Icon.NavGlobe}"
+                                               Width="17" Height="17"
+                                               Foreground="{StaticResource Brush.Emerald}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="LanguageTitle" Style="{StaticResource CardTitle}" />
+                            <TextBlock x:Name="LanguageSubtitle" Style="{StaticResource CardSubtitle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <UniformGrid x:Name="LanguagePanel" Columns="2" Margin="0,16,14,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Terminal defaults -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="36" Height="36" CornerRadius="10"
+                                Background="{StaticResource Brush.EmeraldBg}"
+                                BorderBrush="{StaticResource Brush.EmeraldBorder}"
+                                BorderThickness="1">
+                            <controls:FluxIcon Data="{StaticResource Icon.NavTerminal}"
+                                               Width="17" Height="17"
+                                               Foreground="{StaticResource Brush.Emerald}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="DefaultsTitle" Style="{StaticResource CardTitle}" />
+                            <TextBlock x:Name="DefaultsSubtitle" Style="{StaticResource CardSubtitle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid x:Name="DefaultsGrid" Margin="0,18,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="220" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel x:Name="ShellField" Grid.Row="0" Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock x:Name="DefaultShellLabel" Style="{StaticResource Label}" />
+                            <ComboBox x:Name="ShellCombo" Style="{StaticResource Input.ComboBox}" />
+                        </StackPanel>
+                        <StackPanel x:Name="FontField" Grid.Row="0" Grid.Column="1" Margin="10,0,0,0">
+                            <TextBlock x:Name="FontSizeLabel" Style="{StaticResource Label}" />
+                            <ComboBox x:Name="FontCombo" Style="{StaticResource Input.ComboBox}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="DefaultsHint" Style="{StaticResource Hint}" Margin="2,12,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                        <Button x:Name="SaveDefaultsButton"
+                                Style="{StaticResource Button.Primary}"
+                                Click="SaveDefaults_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Behavior -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="36" Height="36" CornerRadius="10"
+                                Background="{StaticResource Brush.EmeraldBg}"
+                                BorderBrush="{StaticResource Brush.EmeraldBorder}"
+                                BorderThickness="1">
+                            <controls:FluxIcon Data="{StaticResource Icon.NavShield}"
+                                               Width="17" Height="17"
+                                               Foreground="{StaticResource Brush.Emerald}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="BehaviorTitle" Style="{StaticResource CardTitle}" />
+                            <TextBlock x:Name="BehaviorSubtitle" Style="{StaticResource CardSubtitle}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border BorderBrush="{StaticResource Brush.Border}"
+                            BorderThickness="0,1,0,0"
+                            Margin="0,16,0,0"
+                            Padding="0,16,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="ConfirmDeleteTitle"
+                                           FontSize="12.5"
+                                           FontWeight="Medium"
+                                           Foreground="{StaticResource Brush.Text}" />
+                                <TextBlock x:Name="ConfirmDeleteHint"
+                                           Style="{StaticResource Hint}"
+                                           Margin="0,4,16,0"
+                                           MaxWidth="600"
+                                           HorizontalAlignment="Left" />
+                            </StackPanel>
+                            <ToggleButton x:Name="ConfirmDeleteSwitch"
+                                          Grid.Column="1"
+                                          Style="{StaticResource Switch}"
+                                          VerticalAlignment="Center"
+                                          Click="ConfirmDelete_Click" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- About / local data -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="36" Height="36" CornerRadius="10"
+                                Background="{StaticResource Brush.EmeraldBg}"
+                                BorderBrush="{StaticResource Brush.EmeraldBorder}"
+                                BorderThickness="1">
+                            <controls:FluxIcon Data="{StaticResource Icon.UiInfo}"
+                                               Width="17" Height="17"
+                                               Foreground="{StaticResource Brush.Emerald}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="AboutTitle" Style="{StaticResource CardTitle}" />
+                            <TextBlock x:Name="AboutSubtitle" Style="{StaticResource CardSubtitle}" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Width="52" Height="52" CornerRadius="14" Background="#0D1117" ClipToBounds="True">
+                            <Image Source="/Assets/fluxshell-logo.png"
+                                   Width="52" Height="52"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
+                    </Grid>
+
+                    <Border BorderBrush="{StaticResource Brush.Border}"
+                            BorderThickness="0,1,0,0"
+                            Margin="0,16,0,0"
+                            Padding="0,16,0,0">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="VersionLabel" FontSize="11.5" Foreground="{StaticResource Brush.TextMuted}" />
+                                <TextBlock x:Name="VersionValue" Grid.Column="1" FontSize="12" Foreground="{StaticResource Brush.Text}" TextWrapping="Wrap" />
+                            </Grid>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="RuntimeLabel" FontSize="11.5" Foreground="{StaticResource Brush.TextMuted}" />
+                                <TextBlock x:Name="RuntimeValue" Grid.Column="1" FontSize="12" Foreground="{StaticResource Brush.Text}" TextWrapping="Wrap" />
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="DataLabel" FontSize="11.5" Foreground="{StaticResource Brush.TextMuted}" Margin="0,6,0,0" />
+                                <TextBlock x:Name="DataValue"
+                                           Grid.Column="1"
+                                           FontFamily="Cascadia Mono, Consolas"
+                                           FontSize="10.5"
+                                           Foreground="{StaticResource Brush.TextSecondary}"
+                                           TextWrapping="Wrap"
+                                           LineHeight="16" />
+                            </Grid>
+                            <WrapPanel Margin="0,16,0,0">
+                                <Button x:Name="CopyDataPathButton"
+                                        Style="{StaticResource Button.Small}"
+                                        Margin="0,0,8,8"
+                                        Click="CopyDataPath_Click" />
+                                <Button x:Name="OpenDataFolderButton"
+                                        Style="{StaticResource Button.Small}"
+                                        Margin="0,0,0,8"
+                                        Click="OpenDataFolder_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

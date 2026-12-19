@@ -35,7 +35,7 @@ final class FluxSftpBrowser {
     private TextView status,path,up,refresh,counter,connectionRetry,workspaceButton;
     private FluxWorkspacePanel workspacePanel;
     private int workspaceTab=-1;
-    FluxSftpBrowser withWorkspaceTab(int tab){if(tab< -1||tab>3)throw new IllegalArgumentException();workspaceTab=tab;return this;}
+    FluxSftpBrowser withWorkspaceTab(int tab){if(tab< -1||tab>4)throw new IllegalArgumentException();workspaceTab=tab;return this;}
     private FluxCodeEditor codeEditor;
     private final android.os.Handler thumbnailHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable thumbnailTask=this::loadVisibleThumbnail;
@@ -59,7 +59,8 @@ final class FluxSftpBrowser {
     private BaseAdapter adapter;
     private final ArrayList<FluxSftpClient.Entry> entries=new ArrayList<>(),filtered=new ArrayList<>();
     private boolean closed=false,busy=false,ready=false;
-    private final int bg=0xFF090D13,surface=0xFF19232F,text=0xFFE2E8F0,muted=0xFF94A3B8,accent=0xFF34D399;
+    private final FluxDesignTokens.Palette palette=FluxDesignTokens.DARK;
+    private final int bg=palette.background,surface=palette.surface,text=palette.text,muted=palette.muted,accent=palette.primary;
 
     FluxSftpBrowser(TermuxActivity a,String name,String host,String user,int port,int keepalive,int timeout,File known,File identity){
         this(a,name,host,user,port,keepalive,timeout,known,identity,null,null,0,null,null);
@@ -76,7 +77,7 @@ final class FluxSftpBrowser {
     private TextView label(String value,int size,int color){TextView v=new TextView(activity);v.setText(value);v.setTextSize(size);v.setTextColor(color);return v;}
     private TextView button(String title,Runnable action){
         TextView v=label(title,14,accent);v.setGravity(android.view.Gravity.CENTER);v.setMinHeight(dp(48));v.setPadding(dp(8),0,dp(8),0);
-        v.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x2634D399),shape(surface),shape(Color.WHITE)));
+        v.setBackground(FluxSftpUi.ripple(activity,surface));
         v.setFocusable(true);v.setOnClickListener(w->action.run());return v;
     }
     private boolean available(){return !activity.isFinishing()&&!activity.isDestroyed();}
@@ -88,6 +89,7 @@ final class FluxSftpBrowser {
     }
 
     private String credentialProfile;
+    private String historyScope(){try{return credentialProfile==null?null:FluxCodexHistoryIdentity.scope(new org.json.JSONObject(credentialProfile));}catch(Exception e){return null;}}
     private Runnable manualAuthentication;
     FluxSftpBrowser withManualAuthentication(Runnable action){manualAuthentication=action;return this;}
     static boolean agentAvailable(File socket){
@@ -142,7 +144,7 @@ final class FluxSftpBrowser {
     private LinearLayout authenticationCard(LinearLayout parent,String heading,String endpoint,File key,File agent){
         LinearLayout card=FluxSftpUi.card(activity,parent);LinearLayout header=new LinearLayout(activity);header.setGravity(android.view.Gravity.CENTER_VERTICAL);
         ImageView icon=FluxSftpUi.image(activity,com.termux.R.drawable.ic_flux_ui_server,accent);icon.setBackground(FluxSftpUi.shape(activity,0xFF20352F,12));icon.setPadding(dp(10),dp(10),dp(10),dp(10));header.addView(icon,new LinearLayout.LayoutParams(dp(44),dp(44)));
-        LinearLayout info=new LinearLayout(activity);info.setOrientation(1);info.setPadding(dp(12),0,0,0);TextView title=label(heading,15,text);title.setTypeface(null,android.graphics.Typeface.BOLD);info.addView(title);TextView address=label(endpoint,12,muted);address.setMaxLines(2);address.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(address);header.addView(info,new LinearLayout.LayoutParams(0,-2,1));card.addView(header);
+        LinearLayout info=new LinearLayout(activity);info.setOrientation(android.widget.LinearLayout.VERTICAL);info.setPadding(dp(12),0,0,0);TextView title=label(heading,15,text);title.setTypeface(null,android.graphics.Typeface.BOLD);info.addView(title);TextView address=label(endpoint,12,muted);address.setMaxLines(2);address.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(address);header.addView(info,new LinearLayout.LayoutParams(0,-2,1));card.addView(header);
         String method=agent!=null?tr("SSH-агент","SSH agent"):key!=null?tr("SSH-ключ","SSH key"):tr("Пароль","Password");TextView mode=label(method,12,accent);mode.setGravity(android.view.Gravity.CENTER_VERTICAL);FluxSftpUi.actionIcon(activity,mode,com.termux.R.drawable.ic_flux_sftp_shield,accent,false);mode.setPadding(0,dp(8),0,dp(8));card.addView(mode);return card;
     }
     void authenticate(){
@@ -204,6 +206,12 @@ final class FluxSftpBrowser {
         worker.execute(()->{Exception failure=null;try{client=FluxSftpClient.open(knownHosts,host,user,port,keepalive,timeout,identity,secret,jumpHost,jumpUser,jumpPort,jumpKey,jumpSecret,jumpAlias,agentSocket,jumpAgentSocket(),false);}catch(Exception e){failure=e;}finally{Arrays.fill(secret,(byte)0);Arrays.fill(jumpSecret,(byte)0);}final Exception error=failure;activity.runOnUiThread(()->{
             if(closed)return;if(!available()){close();return;}progressDialog.dismiss();screen=null;
             if(error!=null){final boolean[] retry={false};AlertDialog failed=new FluxSftpUi.StyledBuilder(activity).setTitle(tr("Ошибка подключения","Connection failed")).setMessage(connectionError(error)).setPositiveButton(tr("Изменить способ входа","Change authentication method"),(d,w)->retry[0]=true).setNegativeButton(tr("Закрыть","Close"),null).create();screen=failed;failed.setOnDismissListener(d->{screen=null;if(retry[0]&&available()&&!closed)manualAfterFailure();else close();});failed.show();FluxSftpUi.style(activity,failed);return;}
+            if(workspaceTab==4){
+                FluxSftpClient ai=client;client=null;
+                try{close();FluxCodexUi.show(activity,ai,user+"@"+host,timeout,historyScope());}
+                catch(RuntimeException e){new Thread(ai::close,"flux-ai-failed").start();android.widget.Toast.makeText(activity,"Flux AI: connection error",android.widget.Toast.LENGTH_LONG).show();}
+                return;
+            }
             workspacePanel=FluxWorkspacePanel.show(activity,client,worker,workspaceTab,this::close);
         });});
     }
@@ -825,7 +833,7 @@ final class FluxSftpBrowser {
         LinearLayout body=new LinearLayout(activity);FluxSftpUi.form(activity,body);body.setBackground(FluxSftpUi.shape(activity,bg,22));
         View handle=new View(activity);handle.setBackground(FluxSftpUi.shape(activity,0xFF475569,3));LinearLayout.LayoutParams handleParams=new LinearLayout.LayoutParams(dp(36),dp(4));handleParams.gravity=android.view.Gravity.CENTER_HORIZONTAL;handleParams.bottomMargin=dp(16);body.addView(handle,handleParams);
         LinearLayout summary=new LinearLayout(activity);summary.setGravity(android.view.Gravity.CENTER_VERTICAL);ImageView icon=FluxSftpUi.image(activity,fileIcon(e),fileTint(e));icon.setBackground(FluxSftpUi.shape(activity,surface,12));icon.setPadding(dp(12),dp(12),dp(12),dp(12));summary.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));
-        LinearLayout title=new LinearLayout(activity);title.setOrientation(1);title.setPadding(dp(12),0,0,0);TextView filename=label(e.name,17,text);filename.setTypeface(null,android.graphics.Typeface.BOLD);filename.setMaxLines(3);filename.setEllipsize(android.text.TextUtils.TruncateAt.END);title.addView(filename);title.addView(label(fileKind(e)+(regular?" · "+size(e.size):""),12,muted));summary.addView(title,new LinearLayout.LayoutParams(0,-2,1));body.addView(summary);
+        LinearLayout title=new LinearLayout(activity);title.setOrientation(android.widget.LinearLayout.VERTICAL);title.setPadding(dp(12),0,0,0);TextView filename=label(e.name,17,text);filename.setTypeface(null,android.graphics.Typeface.BOLD);filename.setMaxLines(3);filename.setEllipsize(android.text.TextUtils.TruncateAt.END);title.addView(filename);title.addView(label(fileKind(e)+(regular?" · "+size(e.size):""),12,muted));summary.addView(title,new LinearLayout.LayoutParams(0,-2,1));body.addView(summary);
         LinearLayout metadata=FluxSftpUi.card(activity,body);LinearLayout.LayoutParams metadataParams=(LinearLayout.LayoutParams)metadata.getLayoutParams();metadataParams.topMargin=dp(12);metadata.setLayoutParams(metadataParams);metadata.addView(label(tr("Права доступа: ","Permissions: ")+Integer.toOctalString(e.permissions&0777),13,text));TextView modified=label(tr("Изменён: ","Modified: ")+java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(Integer.toUnsignedLong(e.modified)*1000L)),12,muted);modified.setPadding(0,dp(6),0,0);metadata.addView(modified);
         AlertDialog dialog=new FluxSftpUi.StyledBuilder(activity).setView(FluxSftpUi.scroll(activity,body)).setNegativeButton(tr("Закрыть","Close"),null).create();
         if(regular&&component)fileMenuAction(body,dialog,directory,tr("Скачать файл","Download file"),com.termux.R.drawable.ic_flux_sftp_download,false,()->download(e));
@@ -844,11 +852,11 @@ final class FluxSftpBrowser {
         LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(14),dp(12),dp(14),dp(12));body.setBackgroundColor(bg);
         LinearLayout header=new LinearLayout(activity);header.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView back=button("←",()->{if(transferCancel==null&&documentRequest==0)screen.dismiss();else Toast.makeText(activity,tr("Сначала завершите или отмените передачу","Finish or cancel the transfer first"),Toast.LENGTH_SHORT).show();});back.setContentDescription(tr("Закрыть SFTP","Close SFTP"));header.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView title=label(name,19,text);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,1);title.setPadding(dp(12),0,dp(6),0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        refresh=button("↻",()->{retryConnection();});refresh.setContentDescription(tr("Обновить","Refresh"));header.addView(refresh,new LinearLayout.LayoutParams(dp(48),dp(48)));LinearLayout.LayoutParams headerParams=new LinearLayout.LayoutParams(-1,-2);headerParams.bottomMargin=dp(12);body.addView(header,headerParams);FluxSftpUi.squareIcon(activity,back,com.termux.R.drawable.ic_flux_sftp_back,accent);FluxSftpUi.squareIcon(activity,refresh,com.termux.R.drawable.ic_flux_sftp_refresh,accent);
-        LinearLayout connectionCard=FluxSftpUi.card(activity,body);connectionCard.setPadding(dp(12),dp(8),dp(12),dp(8));
-        status=label("",14,accent);status.setTypeface(null,android.graphics.Typeface.BOLD);status.setPadding(0,dp(4),0,dp(4));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);LinearLayout connectionRow=new LinearLayout(activity);connectionRow.setGravity(android.view.Gravity.CENTER_VERTICAL);connectionRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));connectionCard.addView(connectionRow,new LinearLayout.LayoutParams(-1,-2));
-        progress=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));progress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF334155));LinearLayout.LayoutParams progressParams=new LinearLayout.LayoutParams(-1,dp(7));progressParams.topMargin=dp(6);progressParams.bottomMargin=dp(6);connectionCard.addView(progress,progressParams);
+        TextView title=label(name,22,text);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,android.graphics.Typeface.BOLD);title.setPadding(dp(12),0,dp(6),0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        refresh=button("↻",()->{retryConnection();});refresh.setContentDescription(tr("Обновить","Refresh"));header.addView(refresh,new LinearLayout.LayoutParams(dp(48),dp(48)));LinearLayout.LayoutParams headerParams=new LinearLayout.LayoutParams(-1,-2);headerParams.bottomMargin=dp(12);body.addView(header,headerParams);FluxSftpUi.squareIcon(activity,back,com.termux.R.drawable.ic_flux_nav_back,text);FluxSftpUi.squareIcon(activity,refresh,com.termux.R.drawable.ic_flux_nav_refresh,accent);
+        LinearLayout connectionCard=FluxSftpUi.card(activity,body);connectionCard.setPadding(dp(14),dp(10),dp(14),dp(10));
+        status=label("",14,accent);status.setTypeface(null,android.graphics.Typeface.BOLD);status.setPadding(0,dp(4),0,dp(4));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);LinearLayout connectionRow=new LinearLayout(activity);connectionRow.setGravity(android.view.Gravity.CENTER_VERTICAL);ImageView connectionIcon=FluxSftpUi.image(activity,com.termux.R.drawable.ic_flux_nav_server,accent);connectionIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);connectionRow.addView(connectionIcon,new LinearLayout.LayoutParams(dp(24),dp(24)));status.setPadding(dp(10),dp(4),dp(4),dp(4));connectionRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));connectionCard.addView(connectionRow,new LinearLayout.LayoutParams(-1,-2));
+        progress=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));progress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF334155));LinearLayout.LayoutParams progressParams=new LinearLayout.LayoutParams(-1,dp(4));progressParams.topMargin=dp(6);progressParams.bottomMargin=dp(6);connectionCard.addView(progress,progressParams);
         connectionRetry=FluxSftpUi.action(activity,tr("Повторить подключение","Reconnect"),()->{if(closed||busy)return;retryConnection();});connectionRetry.setVisibility(View.GONE);LinearLayout.LayoutParams retryParams=new LinearLayout.LayoutParams(-1,dp(48));retryParams.topMargin=dp(12);connectionCard.addView(connectionRetry,retryParams);
         workspaceButton=FluxSftpUi.action(activity,tr("Управление сервером","Server workspace"),()->{if(closed||busy||!ready||client==null)return;workspacePanel=FluxWorkspacePanel.show(activity,client,worker);});workspaceButton.setVisibility(View.GONE);workspaceButton.setText(tr("Управление","Manage"));workspaceButton.setContentDescription(tr("Управление сервером","Server workspace"));workspaceButton.setTextSize(12);workspaceButton.setPadding(dp(10),0,dp(10),0);LinearLayout.LayoutParams workspaceParams=new LinearLayout.LayoutParams(-2,dp(48));workspaceParams.leftMargin=dp(8);connectionRow.addView(workspaceButton,workspaceParams);
         cancelTransfer=button(tr("Отменить скачивание","Cancel download"),()->{
@@ -859,36 +867,36 @@ final class FluxSftpBrowser {
             }
         });
         cancelTransfer.setTextColor(0xFFFCA5A5);cancelTransfer.setBackground(FluxSftpUi.ripple(activity,0xFF451F2B));cancelTransfer.setTextSize(13);cancelTransfer.setVisibility(View.GONE);LinearLayout.LayoutParams cancelParams=new LinearLayout.LayoutParams(-1,dp(48));cancelParams.bottomMargin=dp(8);body.addView(cancelTransfer,cancelParams);
-        LinearLayout location=new LinearLayout(activity);location.setGravity(android.view.Gravity.CENTER_VERTICAL);location.setBackground(FluxSftpUi.shape(activity,surface,12));
+        LinearLayout location=new LinearLayout(activity);location.setGravity(android.view.Gravity.CENTER_VERTICAL);location.setBackground(FluxSftpUi.shape(activity,surface,16));
         up=button("↑",()->load(()->client.parent()));up.setContentDescription(tr("На уровень выше","Parent directory"));FluxSftpUi.squareIcon(activity,up,com.termux.R.drawable.ic_flux_sftp_up,accent);location.addView(up,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        path=label("—",13,accent);path.setPadding(dp(12),dp(8),dp(6),dp(8));path.setTextIsSelectable(true);location.addView(path,new LinearLayout.LayoutParams(0,-2,1));body.addView(location);
-        search=new EditText(activity);search.setSingleLine(true);search.setHint(tr("Поиск файлов","Search files"));search.setTextColor(text);search.setHintTextColor(muted);search.setPadding(dp(12),0,dp(12),0);search.setBackground(shape(surface));FluxSftpUi.actionIcon(activity,search,com.termux.R.drawable.ic_flux_sftp_search,muted,false);LinearLayout.LayoutParams searchParams=new LinearLayout.LayoutParams(-1,dp(46));searchParams.topMargin=dp(8);body.addView(search,searchParams);
+        path=label("—",14,accent);path.setTypeface(android.graphics.Typeface.MONOSPACE);path.setPadding(dp(12),dp(8),dp(6),dp(8));path.setTextIsSelectable(true);location.addView(path,new LinearLayout.LayoutParams(0,-2,1));body.addView(location);
+        search=new EditText(activity);search.setSingleLine(true);search.setHint(tr("Поиск файлов","Search files"));search.setTextColor(text);search.setHintTextColor(muted);search.setPadding(dp(12),0,dp(12),0);search.setBackground(shape(surface));FluxSftpUi.actionIcon(activity,search,com.termux.R.drawable.ic_flux_nav_search,muted,false);LinearLayout.LayoutParams searchParams=new LinearLayout.LayoutParams(-1,dp(48));searchParams.topMargin=dp(8);body.addView(search,searchParams);
         LinearLayout filterBar=new LinearLayout(activity);filterBar.setGravity(android.view.Gravity.CENTER_VERTICAL);filterBar.setPadding(dp(4),dp(6),0,dp(6));
         counter=label("",12,muted);counter.setMaxLines(2);filterBar.addView(counter,new LinearLayout.LayoutParams(0,-2,1));
         sortButton=FluxSftpUi.action(activity,sortShort(),this::chooseSort);sortButton.setTextSize(12);sortButton.setPadding(dp(10),0,dp(10),0);filterBar.addView(sortButton,new LinearLayout.LayoutParams(-2,dp(48)));
         hiddenButton=FluxSftpUi.action(activity,tr("Скрытые: да","Hidden: on"),()->{showHidden=!showHidden;filter();});hiddenButton.setTextSize(12);hiddenButton.setPadding(dp(10),0,dp(10),0);LinearLayout.LayoutParams hiddenParams=new LinearLayout.LayoutParams(-2,dp(48));hiddenParams.leftMargin=dp(6);filterBar.addView(hiddenButton,hiddenParams);body.addView(filterBar);
-        list=new ListView(activity);list.setBackgroundColor(bg);list.setDivider(new android.graphics.drawable.ColorDrawable(bg));list.setDividerHeight(dp(4));list.setClipToPadding(false);
+        list=new ListView(activity);list.setBackgroundColor(bg);list.setDivider(new android.graphics.drawable.ColorDrawable(bg));list.setDividerHeight(dp(6));list.setClipToPadding(false);
         adapter=new BaseAdapter(){
             public int getCount(){return filtered.size();}
             public Object getItem(int position){return filtered.get(position);}
             public long getItemId(int position){return position;}
             public View getView(int position,View convert,android.view.ViewGroup parent){
                 FluxSftpClient.Entry e=filtered.get(position);
-                LinearLayout row=new LinearLayout(activity);row.setGravity(android.view.Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(10),dp(12),dp(10));row.setMinimumHeight(dp(60));row.setBackground(FluxSftpUi.ripple(activity,surface));row.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-                ImageView icon=FluxSftpUi.image(activity,fileIcon(e),fileTint(e));icon.setBackground(FluxSftpUi.shape(activity,bg,10));icon.setPadding(dp(9),dp(9),dp(9),dp(9));row.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(42)));bindThumbnail(icon,e);
+                LinearLayout row=new LinearLayout(activity);row.setGravity(android.view.Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(10),dp(12),dp(10));row.setMinimumHeight(dp(68));row.setBackground(FluxSftpUi.ripple(activity,surface));row.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+                ImageView icon=FluxSftpUi.image(activity,fileIcon(e),fileTint(e));icon.setBackground(FluxSftpUi.shape(activity,palette.elevated,12));icon.setPadding(dp(9),dp(9),dp(9),dp(9));row.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(42)));bindThumbnail(icon,e);
                 LinearLayout info=new LinearLayout(activity);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(dp(12),0,dp(8),0);
-                TextView filename=label(e.name,14,text);filename.setMaxLines(2);filename.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(filename);
+                TextView filename=label(e.name,15,text);filename.setMaxLines(2);filename.setEllipsize(android.text.TextUtils.TruncateAt.END);info.addView(filename);
                 info.addView(label(e.symlink?tr("Ссылка","Link"):e.directory?tr("Каталог","Directory"):size(e.size),12,muted));row.addView(info,new LinearLayout.LayoutParams(0,-2,1));TextView more=label("",20,muted);FluxSftpUi.actionIcon(activity,more,com.termux.R.drawable.ic_flux_sftp_more,muted,false);more.setGravity(android.view.Gravity.CENTER);more.setBackground(FluxSftpUi.ripple(activity,surface));more.setContentDescription(tr("Действия файла: ","File actions: ")+e.name);more.setFocusable(false);more.setOnClickListener(v->entryActions(e));row.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));return row;
             }
         };
         list.setAdapter(adapter);list.setOnItemClickListener((parent,view,position,id)->{if(position>=0&&position<filtered.size())select(filtered.get(position));});list.setOnItemLongClickListener((parent,view,position,id)->{if(position>=0&&position<filtered.size())entryActions(filtered.get(position));return true;});body.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){filter();}public void afterTextChanged(android.text.Editable e){}});
         LinearLayout fileActions=new LinearLayout(activity);fileActions.setGravity(android.view.Gravity.CENTER_VERTICAL);fileActions.setPadding(0,dp(10),0,0);fileActions.setBackgroundColor(bg);
-        uploadButton=button(tr("Загрузить","Upload"),this::chooseUpload);uploadButton.setContentDescription(tr("Загрузить файл на сервер","Upload file to server"));uploadButton.setTextSize(12);FluxSftpUi.compactButton(activity,uploadButton,com.termux.R.drawable.ic_flux_sftp_upload,accent);
+        uploadButton=button(tr("Загрузить","Upload"),this::chooseUpload);uploadButton.setContentDescription(tr("Загрузить файл на сервер","Upload file to server"));uploadButton.setTextSize(12);uploadButton.setBackground(FluxSftpUi.ripple(activity,0xFF203B30));FluxSftpUi.compactButton(activity,uploadButton,com.termux.R.drawable.ic_flux_sftp_upload,accent);
         fileActions.addView(uploadButton,new LinearLayout.LayoutParams(0,dp(52),1));
-        exportButton=button(tr("Экспорт","Export"),this::chooseExport);exportButton.setContentDescription(tr("Экспорт в память телефона","Export to phone storage"));exportButton.setTextSize(12);FluxSftpUi.compactButton(activity,exportButton,com.termux.R.drawable.ic_flux_sftp_download,accent);
+        exportButton=button(tr("Экспорт","Export"),this::chooseExport);exportButton.setContentDescription(tr("Экспорт в память телефона","Export to phone storage"));exportButton.setTextSize(12);exportButton.setBackground(FluxSftpUi.ripple(activity,palette.elevated));FluxSftpUi.compactButton(activity,exportButton,com.termux.R.drawable.ic_flux_sftp_download,accent);
         LinearLayout.LayoutParams exportParams=new LinearLayout.LayoutParams(0,dp(52),1);exportParams.leftMargin=dp(4);fileActions.addView(exportButton,exportParams);
-        mkdirButton=button(tr("Папка","Folder"),this::createFolder);mkdirButton.setContentDescription(tr("Создать удалённый каталог","Create remote directory"));mkdirButton.setTextSize(12);FluxSftpUi.compactButton(activity,mkdirButton,com.termux.R.drawable.ic_flux_sftp_folder_add,accent);
+        mkdirButton=button(tr("Папка","Folder"),this::createFolder);mkdirButton.setContentDescription(tr("Создать удалённый каталог","Create remote directory"));mkdirButton.setTextSize(12);mkdirButton.setBackground(FluxSftpUi.ripple(activity,palette.elevated));FluxSftpUi.compactButton(activity,mkdirButton,com.termux.R.drawable.ic_flux_sftp_folder_add,accent);
         LinearLayout.LayoutParams mkdirParams=new LinearLayout.LayoutParams(0,dp(52),1);mkdirParams.leftMargin=dp(4);fileActions.addView(mkdirButton,mkdirParams);body.addView(fileActions);
 
         body.setFocusableInTouchMode(true);body.requestFocus();screen.setContentView(body);screen.setOnDismissListener(d->close());screen.show();FluxUiMotion.enter(header);FluxUiMotion.enter(fileActions);

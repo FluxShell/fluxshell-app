@@ -27,51 +27,56 @@
             <ImageButton android:id="@+id/flux_settings" android:visibility="gone" android:layout_width="44dp" android:layout_height="match_parent" android:background="@null" android:src="@drawable/ic_settings" android:contentDescription="@string/action_open_settings" app:tint="@color/flux_muted" />
         </LinearLayout>
 
-        <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:id="@+id/flux_ssh_status_container" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_below="@id/flux_session_bar">
-            <TextView android:id="@+id/flux_ssh_status" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="36dp" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:background="@color/flux_surface" android:textSize="13sp" android:textStyle="bold" android:accessibilityLiveRegion="polite" android:visibility="gone" />
-            <TextView android:id="@+id/flux_ssh_reconnect" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center" android:paddingStart="10dp" android:paddingEnd="10dp" android:textColor="@color/flux_accent" android:textSize="12sp" android:background="?attr/selectableItemBackground" android:focusable="true" android:clickable="true" android:visibility="gone" />
-        </LinearLayout>
+
 
         <androidx.drawerlayout.widget.DrawerLayout
             android:id="@+id/drawer_layout"
             android:layout_width="match_parent"
-            android:layout_below="@id/flux_ssh_status_container"
+            android:layout_below="@id/flux_session_bar"
             android:layout_above="@+id/terminal_toolbar_view_pager"
             android:layout_height="match_parent">
 
-            <LinearLayout android:id="@+id/flux_split_workspace"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+                <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:id="@+id/flux_ssh_status_container" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <TextView android:id="@+id/flux_ssh_status" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="36dp" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:background="@color/flux_surface" android:textSize="13sp" android:textStyle="bold" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+                    <TextView android:id="@+id/flux_ssh_reconnect" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center" android:paddingStart="10dp" android:paddingEnd="10dp" android:textColor="@color/flux_accent" android:textSize="12sp" android:background="?attr/selectableItemBackground" android:focusable="true" android:clickable="true" android:visibility="gone" />
+                </LinearLayout>
 
-                <com.termux.view.TerminalView
-                android:id="@+id/terminal_view"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                    android:layout_weight="1"
-                android:defaultFocusHighlightEnabled="false"
-                android:focusableInTouchMode="true"
-                android:scrollbarThumbVertical="@drawable/terminal_scroll_shape"
-                android:scrollbars="vertical"
-                tools:ignore="UnusedAttribute" />
-
-                <TextView android:id="@+id/flux_split_divider"
-                    android:gravity="center"
-                    android:singleLine="true"
-                    android:ellipsize="end"
-                    android:textColor="@color/flux_accent"
-                    android:textSize="12sp"
-                    android:layout_width="match_parent"
-                    android:layout_height="8dp"
-                    android:background="@color/flux_surface"
-                    android:visibility="gone" />
-
-                <FrameLayout android:id="@+id/flux_split_secondary"
+                <LinearLayout android:id="@+id/flux_split_workspace"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:visibility="gone" />
+                    android:orientation="vertical">
 
+                    <com.termux.view.TerminalView
+                    android:id="@+id/terminal_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                        android:layout_weight="1"
+                    android:defaultFocusHighlightEnabled="false"
+                    android:focusableInTouchMode="true"
+                    android:scrollbarThumbVertical="@drawable/terminal_scroll_shape"
+                    android:scrollbars="vertical"
+                    tools:ignore="UnusedAttribute" />
+
+                    <TextView android:id="@+id/flux_split_divider"
+                        android:gravity="center"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:textColor="@color/flux_accent"
+                        android:textSize="12sp"
+                        android:layout_width="match_parent"
+                        android:layout_height="8dp"
+                        android:background="@color/flux_surface"
+                        android:visibility="gone" />
+
+                    <FrameLayout android:id="@+id/flux_split_secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:visibility="gone" />
+
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout

@@ -36,6 +36,7 @@ android {
         implementation 'com.google.guava:listenablefuture:1.0'
 
         implementation "com.github.mwiede:jsch:2.28.9"
+        implementation "com.google.zxing:core:3.5.3"
     implementation "org.bouncycastle:bcprov-jdk18on:1.87"
         implementation project(":terminal-view")
         implementation project(":termux-shared")
@@ -50,8 +51,8 @@ android {
         }
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 8
-        versionName "0.1.0-alpha.3.5"
+        versionCode 28
+        versionName "0.1.0-alpha.4.5.3"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
@@ -128,6 +129,10 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
+            all {
+                // Robolectric's JSON layer reflects over java.net.InetAddress during loopback sync tests on JDK 17.
+                jvmArgs '--add-opens=java.base/java.net=ALL-UNNAMED'
+            }
         }
     }
 
@@ -199,7 +204,7 @@ task downloadBootstraps() {
 
         def actual = digest.digest().encodeHex().toString()
 
-        def expected = "5a499ec8d5e1b8b4771586e663bac098e8c9f2eab0c672947986ead6b9ad374f"
+        def expected = "01d3a836c3a6467c227326a75449badd8bd2c09de965103a76677651b03f1fc0"
 
         if (actual != expected) {
             throw new GradleException("Wrong FluxShell bootstrap SHA256")

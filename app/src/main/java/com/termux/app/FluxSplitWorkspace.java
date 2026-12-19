@@ -109,21 +109,21 @@ final class FluxSplitWorkspace {
         return session==null||session.mSessionName==null?tr("Терминал","Terminal"):session.mSessionName;
     }
 
+    private void splitAction(FluxUi ui,FluxUi.Screen screen,String title,String description,boolean selected,Runnable run){android.widget.LinearLayout card=ui.card(screen.body);android.widget.Button button=ui.button(title,selected,run);button.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);card.addView(button,new android.widget.LinearLayout.LayoutParams(-1,-2));if(!description.isEmpty()){android.widget.TextView subtitle=ui.text(description,13,ui.p.muted);subtitle.setPadding(ui.dp(4),ui.dp(8),ui.dp(4),0);card.addView(subtitle);}}
+    private void finishChoice(FluxUi.Screen screen,FluxUi.Screen parent){screen.dialog.dismiss();if(parent!=null)parent.dialog.dismiss();}
     void showMenu(){
         if(activity.isFinishing()||activity.isDestroyed()||switching)return;
         if(secondary==null){chooseSession();return;}
-        new AlertDialog.Builder(activity,com.termux.R.style.FluxShell_Dialog)
-            .setTitle(tr("Два терминала","Split screen"))
-            .setItems(new String[]{tr("Поменять панели местами","Swap panels"),tr("Выбрать второй терминал","Choose second terminal"),tr("Расположение панелей","Panel orientation"),tr("Размеры панелей","Panel proportions"),tr("Закрыть разделение","Exit split screen")},(d,w)->{
-                if(w==0)swap();
-                else if(w==1)chooseSession();
-                else if(w==2)chooseOrientation();
-                else if(w==3)chooseRatio();
-                else close();
-            }).setNegativeButton(tr("Отмена","Cancel"),null).show();
+        FluxUi ui=new FluxUi(activity);FluxUi.Screen screen=ui.screen(tr("Два терминала","Split screen"));android.widget.LinearLayout hero=ui.card(screen.body);hero.addView(ui.text(tr("Разделённый экран","Split workspace"),22,ui.p.primary));hero.addView(ui.text(tr("Активная панель: ","Active panel: ")+title(activity.getCurrentSession()),15,ui.p.text));hero.addView(ui.text(tr("Вторая панель: ","Second panel: ")+title(secondarySession),14,ui.p.muted));ui.section(screen.body,tr("УПРАВЛЕНИЕ ПАНЕЛЯМИ","PANEL MANAGEMENT"));
+        splitAction(ui,screen,tr("Поменять панели местами","Swap panels"),tr("Переключить активный терминал","Switch active terminal"),false,()->{screen.dialog.dismiss();swap();});
+        splitAction(ui,screen,tr("Выбрать второй терминал","Choose second terminal"),tr("Открытые локальные и SSH-сессии","Open local and SSH sessions"),false,()->chooseSession(screen));
+        splitAction(ui,screen,tr("Расположение панелей","Panel orientation"),horizontal?tr("Рядом","Side by side"):tr("Друг под другом","Top and bottom"),false,()->chooseOrientation(screen));
+        splitAction(ui,screen,tr("Размеры панелей","Panel proportions"),ratio+" / "+(100-ratio),false,()->chooseRatio(screen));
+        screen.action(tr("Закрыть разделение","Exit split screen"),false,()->{screen.dialog.dismiss();close();});screen.show();
     }
 
-    private void chooseSession(){
+    private void chooseSession(){chooseSession(null);}
+    private void chooseSession(FluxUi.Screen parent){
         TermuxService service=activity.getTermuxService();
         TerminalSession current=activity.getCurrentSession();
         if(service==null||current==null||current.getEmulator()==null||viewClient==null){message(tr("Терминал ещё не готов","Terminal not ready"));return;}
@@ -134,11 +134,8 @@ final class FluxSplitWorkspace {
             if(session!=null&&session!=current&&session.isRunning()&&session.getEmulator()!=null)choices.add(session);
         }
         if(choices.isEmpty()){message(tr("Откройте ещё одну локальную или SSH-сессию","Open another local or SSH session first"));return;}
-        String[] names=new String[choices.size()];
-        for(int i=0;i<choices.size();i++)names[i]=title(choices.get(i));
-        new AlertDialog.Builder(activity,com.termux.R.style.FluxShell_Dialog)
-            .setTitle(tr("Второй терминал","Second terminal"))
-            .setItems(names,(d,w)->open(choices.get(w))).setNegativeButton(tr("Отмена","Cancel"),null).show();
+        FluxUi ui=new FluxUi(activity);FluxUi.Screen screen=ui.screen(tr("Второй терминал","Second terminal"));android.widget.LinearLayout currentCard=ui.card(screen.body);currentCard.addView(ui.text(tr("ТЕКУЩАЯ СЕССИЯ","CURRENT SESSION"),12,ui.p.muted));currentCard.addView(ui.text(title(current),20,ui.p.text));ui.section(screen.body,tr("ДОСТУПНЫЕ СЕССИИ","AVAILABLE SESSIONS")+" ("+choices.size()+")");
+        for(TerminalSession session:choices){boolean selected=session==secondarySession;splitAction(ui,screen,title(session),selected?tr("Текущая вторая панель","Current second panel"):tr("Активная сессия","Running session"),selected,()->{finishChoice(screen,parent);open(session);});}screen.show();
     }
 
     private void open(TerminalSession session){
@@ -166,20 +163,11 @@ final class FluxSplitWorkspace {
         refresh();
     }
 
-    private void chooseOrientation(){
-        new AlertDialog.Builder(activity,com.termux.R.style.FluxShell_Dialog)
-            .setTitle(tr("Расположение","Orientation"))
-            .setSingleChoiceItems(new String[]{tr("Друг под другом","Top and bottom"),tr("Рядом","Side by side")},horizontal?1:0,(d,w)->{horizontal=w==1;d.dismiss();applyLayout();})
-            .setNegativeButton(tr("Отмена","Cancel"),null).show();
-    }
+    private void chooseOrientation(){chooseOrientation(null);}
+    private void chooseOrientation(FluxUi.Screen parent){FluxUi ui=new FluxUi(activity);FluxUi.Screen screen=ui.screen(tr("Расположение панелей","Panel orientation"));splitAction(ui,screen,tr("Друг под другом","Top and bottom"),tr("Вертикальное расположение","Vertical layout"),!horizontal,()->{finishChoice(screen,parent);horizontal=false;applyLayout();});splitAction(ui,screen,tr("Рядом","Side by side"),tr("Горизонтальное расположение","Horizontal layout"),horizontal,()->{finishChoice(screen,parent);horizontal=true;applyLayout();});screen.show();}
 
-    private void chooseRatio(){
-        int[] values={30,50,70};
-        new AlertDialog.Builder(activity,com.termux.R.style.FluxShell_Dialog)
-            .setTitle(tr("Размер активной панели","Active panel size"))
-            .setSingleChoiceItems(new String[]{"30 / 70","50 / 50","70 / 30"},ratio==30?0:ratio==70?2:1,(d,w)->{ratio=values[w];d.dismiss();applyLayout();})
-            .setNegativeButton(tr("Отмена","Cancel"),null).show();
-    }
+    private void chooseRatio(){chooseRatio(null);}
+    private void chooseRatio(FluxUi.Screen parent){FluxUi ui=new FluxUi(activity);FluxUi.Screen screen=ui.screen(tr("Размеры панелей","Panel proportions"));int[] values={30,50,70};for(int value:values){splitAction(ui,screen,value+" / "+(100-value),tr("Размер активной панели: ","Active panel size: ")+value+"%",ratio==value,()->{finishChoice(screen,parent);ratio=value;applyLayout();});}screen.show();}
 
     private void applyLayout(){
         if(secondary==null)return;

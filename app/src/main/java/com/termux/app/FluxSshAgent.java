@@ -22,7 +22,7 @@ final class FluxSshAgent {
    if(!shell.canExecute())throw new IOException();
    a.getDrawer().closeDrawers();
    com.termux.terminal.TerminalSession created=a.getTermuxTerminalSessionClient().addNewCommandSession(shell.getAbsolutePath(),key==null?new String[]{script.getAbsolutePath(),action}:new String[]{script.getAbsolutePath(),action,key},false,"SSH Agent: "+action);
-   if(action.equals("start")&&created!=null)agent=new java.lang.ref.WeakReference<>(created);
+   if(created!=null)FluxNavigationStack.exit(a);if(action.equals("start")&&created!=null)agent=new java.lang.ref.WeakReference<>(created);
   }catch(IOException e){Toast.makeText(a,"SSH Agent unavailable",Toast.LENGTH_LONG).show();}
  }
  private static void stop(TermuxActivity a,com.termux.terminal.TerminalSession running){

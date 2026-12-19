@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <plurals name="flux_notification_sessions">
+    <item quantity="one">%d сессия</item>
+    <item quantity="few">%d сессии</item>
+    <item quantity="many">%d сессий</item>
+    <item quantity="other">%d сессии</item>
+  </plurals>
+  <plurals name="flux_notification_tasks">
+    <item quantity="one">%d задача</item>
+    <item quantity="few">%d задачи</item>
+    <item quantity="many">%d задач</item>
+    <item quantity="other">%d задачи</item>
+  </plurals>
+  <string name="flux_notification_guard_on">Защита включена</string>
+  <string name="flux_notification_guard_off">Защита выключена</string>
+  <string name="flux_notification_guard_enable">Включить защиту</string>
+  <string name="flux_notification_guard_disable">Выключить защиту</string>
+  <string name="flux_guard_network_detected">Сеть обнаружена</string>
+  <string name="flux_guard_network_lost">Соединение с сетью потеряно</string>
+  <string name="flux_guard_network_waiting">Ожидание сети</string>
+  <string name="flux_guard_network_unavailable">Состояние сети недоступно</string>
+</resources>

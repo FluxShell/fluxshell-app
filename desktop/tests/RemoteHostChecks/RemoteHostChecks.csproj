@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>FluxShell.RemoteChecks</RootNamespace>
+    <AssemblyName>RemoteHostChecks</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/DesktopState.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/ConPty.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/RemoteHostShell.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/SecretProtector.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/E2ee.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/Sync2.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/V2Engine.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/RemoteHost.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/RemoteDiagnostics.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/SshCommand.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/SshCredentials.cs" />
+    <Compile Include="../../src/FluxShell.Desktop/Services/SshKeyService.cs" />
+  </ItemGroup>
+</Project>
