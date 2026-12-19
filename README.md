@@ -4,8 +4,8 @@
 
 FluxShell — бесплатный терминал, SSH/SFTP-клиент, рабочее пространство разработчика и средство удалённого управления для Android и Windows. Без рекламы, обязательной регистрации и платных подписок. Проект основан на Termux (GPL-3.0-only, см. `LICENSE.md`).
 
-- **Android:** `0.1.0-alpha.4.5.3` (versionCode 28), applicationId `com.fluxshell`, ARM64.
-- **Windows:** FluxShell Desktop `0.1.0-alpha.8.2` (WPF, .NET 10, x64, self-contained установщик).
+- **Android:** `0.1.0-alpha.4.5.4` (versionCode 29), applicationId `com.fluxshell`, ARM64.
+- **Windows:** FluxShell Desktop `0.1.0-alpha.8.3` (WPF, .NET 10, x64, self-contained установщик).
 - **Relay:** FluxShell Relay `1.0.0` (Node.js, Docker Compose + Caddy, собственный сервер для Sync 2.0 и Remote).
 - Все текущие сборки — **предварительные Alpha-релизы**.
 
@@ -41,7 +41,7 @@ FluxShell — бесплатный терминал, SSH/SFTP-клиент, ра
 |---|---|
 | **LAN** | Прямое подключение в локальной сети. Не требует интернета, регистрации и Relay. Синхронизация/привязка — TLS-порт `47823`, Remote — TLS-порт `47824`. |
 | **FluxShell Cloud** | Официальный Relay проекта (если владелец развернул и указал публичный HTTPS-адрес при сборке). Нужны учётная запись и интернет. |
-| **Self-hosted** | Собственный Relay на вашем VPS: произвольный HTTPS-адрес совместимого сервера, собственные пользователи и лимиты. |
+| **Self-hosted** | Собственный Relay на вашем VPS: произвольный HTTPS-адрес совместимого сервера, включая нестандартный порт (например, `https://relay.example.com:24443`), собственные пользователи и лимиты. |
 | **AUTO** | Сначала LAN; при недоступности — выбранный пользователем резервный Relay. Переход на официальный Cloud в AUTO выполняется только после явного согласия. |
 
 Регистрация не требуется для локальной синхронизации и локального удалённого управления. Аккаунт Relay нужен только для интернет-режимов.
@@ -49,6 +49,7 @@ FluxShell — бесплатный терминал, SSH/SFTP-клиент, ра
 ## Синхронизация 2.0 и E2EE
 - Протокол v2: **ECDSA P-256** (подписи), **ECDH P-256 + HKDF-SHA256** (ключи), **AES-256-GCM** (шифрование), TLS 1.2/1.3 с проверкой сертификатов.
 - Ключи устройства: Windows — **DPAPI (CurrentUser)**, Android — ключ **Android Keystore** (AES-256-GCM) обёртывает ключи устройства.
+- Вход на Self-hosted Relay: адрес сохраняется перед входом/регистрацией (Android 4.5.4 и Desktop 8.3); при смене адреса старые Relay-сессия и токен устройства сбрасываются. Ошибка `relay_not_configured` означает, что не выбран режим Self-hosted/AUTO или не указан HTTPS-адрес.
 - Привязка: QR-код или ручной ввод адреса и одноразового кода (6 цифр, 5 минут, один раз), взаимное подтверждение по **SAS** (3+3 цифры) на обоих устройствах. Несовпадение SAS отклоняет привязку. Каждый запрос привязки имеет идентификатор `pid`, подтверждение подписывается; инициатор ждёт подтверждения второй стороны до 2 минут.
 - Категории: профили и метаданные ключей, настройки терминала/оформления, пароли/парольные фразы (отдельное согласие). Приватные ключи и AI-ключи не передаются.
 - Конфликты: существенные (удаление против изменения, одновременное изменение секретов) ждут решения пользователя; массовое удаление (>50% и >3 записей категории) приостанавливается. Tombstones хранятся 30 дней. Есть история операций и защита от повторов.
@@ -81,8 +82,8 @@ FluxShell — бесплатный терминал, SSH/SFTP-клиент, ра
 - Модель угроз и отчёт: [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`docs/SECURITY-REPORT.md`](docs/SECURITY-REPORT.md). Сообщения об уязвимостях — см. [`SECURITY.md`](SECURITY.md).
 
 ## Установка
-- **Android:** скачайте подписанный ARM64 APK из GitHub Releases (`FluxShell-0.1.0-alpha.4.5.3-arm64.apk`, подписан существующим сертификатом FluxShell, SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`). Устанавливается поверх предыдущих версий с тем же сертификатом (versionCode 28 > предыдущих) с сохранением данных.
-- **Windows:** скачайте `FluxShell-0.1.0-alpha.8.2-Setup-x64.exe` из GitHub Releases (self-contained, .NET 10 не требуется отдельно). Устанавливается поверх предыдущих версий; пользовательские данные сохраняются.
+- **Android:** скачайте подписанный ARM64 APK из GitHub Releases (`FluxShell-0.1.0-alpha.4.5.4-arm64.apk`, SHA-256 `ac18768d109db64bf8500196e7c31cbf262db5b22579781e60e0e66030de8cc3`, подписан существующим сертификатом FluxShell, SHA-256 сертификата `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`). Устанавливается поверх предыдущих версий с тем же сертификатом (versionCode 29 > предыдущих) с сохранением данных.
+- **Windows:** скачайте `FluxShell-0.1.0-alpha.8.3-Setup-x64.exe` из GitHub Releases (self-contained, .NET 10 не требуется отдельно). Устанавливается поверх предыдущих версий; пользовательские данные сохраняются.
 - **Relay:** см. [`relay/README.md`](relay/README.md) и раздел ниже.
 - Все сборки помечены как предварительные **Alpha**; перед использованием на важных данных сделайте резервные копии.
 
@@ -123,8 +124,8 @@ CHANGELOG.md      История изменений
 ## Известные ограничения
 - Это **alpha**-сборки; возможны ошибки и несовместимости.
 - Android-клиент Remote и межплатформенное взаимодействие проверены автономными JVM/интеграционными тестами и сборкой, но **не проверялись на физическом Android-устройстве** в текущем окружении.
-- Реальные сеансы **Android Remote ↔ Windows** и работа **Relay через интернет** на реальных сетях/WSS не проверялись; проверены LAN-интеграция (реальный TLS/E2EE хост ↔ Java-харнес протокола Android) и Relay на loopback.
-- Docker Compose/Caddy/HTTPS не запускались в среде разработки (нет Docker); проверен прямой запуск Relay через Node.
+- **Живой сеанс Android через Relay не подтверждён** (нет физического Android-устройства): проверены unit-тесты Android, публичный HTTPS/WSS на уровне протокола (вход, регистрация устройства, WSS auth → hello) и LAN-интеграция (реальный TLS/E2EE хост ↔ Java-харнес протокола Android).
+- Docker Compose/Caddy/HTTPS в среде разработки не запускались (нет Docker); проверен прямой запуск Relay через Node. Для reverse proxy: `TRUST_PROXY=1` допустим только за доверенным прокси, который перезаписывает `X-Forwarded-For`.
 - Android как управляемый хост Remote и предварительно разрешённый (unattended) доступ отсутствуют.
 - На Android нет встроенной панели OpenCode и OpenAI-совместимого API (доступны в Windows; CLI можно запускать в терминале).
 - Ключи устройства: ротация требует перепривязки; Android синхронизирует пароли входа, парольные фразы ключей материализуются только на Windows.
@@ -138,7 +139,7 @@ FluxShell Android основан на Termux и распространяется
 ## English
 FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-control tool for Android and Windows, with no ads, mandatory registration or paid subscriptions. It is based on Termux (GPL-3.0-only, see `LICENSE.md`).
 
-**Current preview versions:** Android `0.1.0-alpha.4.5.3` (versionCode 28, `com.fluxshell`, ARM64), Windows Desktop `0.1.0-alpha.8.2` (WPF/.NET 10, x64 self-contained), Relay `1.0.0` (Node.js, Docker Compose + Caddy). All builds are **pre-release Alpha** versions. Release artifacts are published **only in GitHub Releases**, never committed to git.
+**Current preview versions:** Android `0.1.0-alpha.4.5.4` (versionCode 29, `com.fluxshell`, ARM64), Windows Desktop `0.1.0-alpha.8.3` (WPF/.NET 10, x64 self-contained), Relay `1.0.0` (Node.js, Docker Compose + Caddy). All builds are **pre-release Alpha** versions. Release artifacts are published **only in GitHub Releases**, never committed to git.
 
 ### Features
 - **Terminal:** local shell (Termux shell on Android, ConPTY on Windows), tabs, search, font settings.
@@ -146,6 +147,7 @@ FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-co
 - **SFTP & files:** dual-pane file manager, upload/download with progress, cancel and retry; editor with search/replace and edit history.
 - **Server monitoring:** CPU, RAM, disks, network, uptime, processes, services, Docker/Podman over SSH.
 - **Flux AI:** Codex (Windows local/SSH; Android inside the SSH workspace), OpenCode (Windows ACP), OpenAI-compatible API (Windows). You connect your own account/API key; FluxShell ships no developer keys and does not pay for models.
+- **Relay sign-in:** the Relay URL is saved before sign-in/registration (Android 4.5.4, Desktop 8.3); changing the URL resets the previous Relay session and device token. `relay_not_configured` means Self-hosted/AUTO mode or the HTTPS URL is missing.
 - **Sync 2.0 (E2EE):** two-way sync of profiles, groups, favorites, ProxyJump, KeepAlive/reconnect, tmux names, compatible terminal/appearance settings and — only with separate consent — SSH passwords and key passphrases. Private SSH keys and AI API keys are never synced.
 - **FluxShell Remote:** control a Windows PC from an Android phone or another Windows PC: desktop view, mouse/keyboard, touch gestures, monitors, quality/FPS, view-only, clipboard, PowerShell/CMD/WSL terminal, files, monitoring, processes, power. Remote is **off by default**, permissions are per trusted device, and **every session requires confirmation on the managed PC**; a visible indicator and instant disconnect are always present. Unattended access is not available in this release; Android-as-host is not implemented.
 - **Built-in guide:** 28 offline articles in Russian and English, search, categories, related articles and 6 setup wizards; contextual "How to use" help in every section. Offline only.
@@ -153,26 +155,26 @@ FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-co
 ### Connection modes
 - **LAN:** direct local-network connection, no internet/account/Relay. Sync/pairing TLS port `47823`, Remote TLS port `47824`.
 - **FluxShell Cloud:** official project Relay (when deployed by the owner and its public HTTPS URL is configured at build time).
-- **Self-hosted:** your own Relay on your VPS with any compatible HTTPS URL.
+- **Self-hosted:** your own Relay on your VPS with any compatible HTTPS URL, including a non-standard HTTPS port (e.g. `https://relay.example.com:24443`).
 - **AUTO:** LAN first, then the user-configured fallback Relay; switching to the official Cloud in AUTO requires explicit consent. No registration is needed for local sync or local remote control.
 
 ### Security summary
 - Protocol v2: ECDSA P-256 signatures, ECDH P-256 + HKDF-SHA256 key agreement, AES-256-GCM, TLS 1.2/1.3 with certificate validation; per-device identities protected by Windows DPAPI (CurrentUser) and Android Keystore; purpose-separated keys for sync/remote/control/pairing; replay protection.
 - Pairing uses a one-time 6-digit code (5 min, single use) and mutual SAS comparison (3+3 digits); SAS mismatch rejects pairing; requests are correlated by a signed `pid`; the initiator waits up to 2 minutes for the other side's confirmation.
-- Relay stores/forwards only opaque encrypted envelopes; it cannot decrypt content or control devices. Relay passwords use scrypt, MFA uses TOTP, with brute-force lockout and per-user limits.
+- Relay stores/forwards only opaque encrypted envelopes; it cannot decrypt content or control devices. Relay passwords use scrypt, MFA uses TOTP, with brute-force lockout and per-user limits. Behind a reverse proxy set `TRUST_PROXY=1` only if the proxy overwrites `X-Forwarded-For`.
 - Diagnostics contain no passwords, keys, screen/file/clipboard content. See [`docs/SECURITY-REPORT.md`](docs/SECURITY-REPORT.md), [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`SECURITY.md`](SECURITY.md).
 
 ### Install / build
-- **Android:** signed ARM64 APK from GitHub Releases (`FluxShell-0.1.0-alpha.4.5.3-arm64.apk`, existing FluxShell certificate SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`, installs over previous versions keeping data).
-- **Windows:** `FluxShell-0.1.0-alpha.8.2-Setup-x64.exe` from GitHub Releases (self-contained).
+- **Android:** signed ARM64 APK from GitHub Releases (`FluxShell-0.1.0-alpha.4.5.4-arm64.apk`, SHA-256 `ac18768d109db64bf8500196e7c31cbf262db5b22579781e60e0e66030de8cc3`, signed with the existing FluxShell certificate SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`, versionCode 29, installs over previous versions keeping data).
+- **Windows:** `FluxShell-0.1.0-alpha.8.3-Setup-x64.exe` from GitHub Releases (self-contained).
 - **Build:** see [`docs/BUILDING.md`](docs/BUILDING.md); F-Droid notes in [`docs/fdroid/README.md`](docs/fdroid/README.md). Release signing uses only the existing FluxShell key; its password is never stored in the repository.
 - **Relay:** see [`relay/README.md`](relay/README.md) (`node scripts/gen-secrets.mjs <domain>` then `docker compose up -d --build` on Ubuntu 24.04).
 
 ### Known limitations
 - Alpha quality; features may change.
 - The Android Remote client and cross-platform pairing/sync logic were verified by JVM vector tests, a real TLS/E2EE integration host and compilation; they were **not run on a physical Android device** in the current environment.
-- Real **Android Remote ↔ Windows** sessions and **Relay over the internet/WSS** were not exercised; LAN integration (real Desktop host ↔ Java Android-protocol harness) and loopback Relay tests were.
-- Docker Compose/Caddy/HTTPS were not run in the development environment; Relay was tested directly with Node on loopback.
+- **A live Android session via Relay is not yet confirmed** (no physical Android device): verified are Android unit tests, protocol-level public HTTPS/WSS (login, device registration, WSS auth → hello) and LAN integration (real Desktop host ↔ Java Android-protocol harness).
+- Docker Compose/Caddy/HTTPS were not run in the development environment; Relay was tested directly with Node on loopback. With a reverse proxy, use `TRUST_PROXY=1` only behind a trusted proxy that overwrites `X-Forwarded-For`.
 - No unattended access and no Android-as-host remote control.
 - No built-in OpenCode or OpenAI-compatible API panels on Android (CLI tools can be run in the terminal).
 - No independent security audit or reproducible-build verification yet.

@@ -97,3 +97,10 @@ This report describes what was implemented, how it was verified, and what remain
 - Диагностика Remote (Desktop `RemoteDiagnostics` + карточка в разделе FluxShell Remote; Android `flux_remote_v2.diag` + карточка в главном экране) хранит только время, порт, операцию/тип события, решение и код ошибки — без паролей, ключей, содержимого экрана, файлов, буфера обмена и полезной нагрузки конвертов. Журналы ограничены по размеру (120/60 записей).
 - Для тестируемости `RemoteHostService` принимает интерфейс `IRemoteHostShell`; в релизе его реализует `MainWindow` (реальный диалог подтверждения), тестовая оболочка используется только в отдельном тестовом проекте `tests/RemoteHostChecks` и не входит в поставку приложения. `V2Identity.FromPrivateKeys` — internal-метод для тестового хоста.
 - Новые сообщения об ошибках: `unknown_operation` (несовпадение порта/версии), `bad_request`, `cloud_not_allowed_in_auto` — без раскрытия секретов.
+
+## 8. Addendum — Relay URL/HTTPS hardening (Android 4.5.4 / Desktop 8.3)
+
+- При смене адреса Relay Android сбрасывает старые Relay-сессию, токен устройства и логин; credentials одного сервера не используются с другим.
+- HTTPS обязателен для внешних адресов Relay; проверка сертификатов и hostname (системное хранилище доверия, `HttpsURLConnection`/`SSLParameters` с endpoint identification), E2EE и авторизация не ослаблены. Порт URL сохраняется; `https_required` остаётся для не-HTTPS внешних адресов.
+- За reverse proxy: `TRUST_PROXY=1` только за доверенным прокси, который перезаписывает `X-Forwarded-For` (пример для Nginx: `proxy_set_header X-Forwarded-For $remote_addr;`), иначе клиент может подменить IP в лимитах и журналах.
+- Админ-маршруты Relay могут быть ограничены на прокси доступом только с localhost (SSH-туннель); пароли и токены не публикуются.

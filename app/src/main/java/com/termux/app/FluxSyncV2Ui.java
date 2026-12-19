@@ -84,6 +84,13 @@ final class FluxSyncV2Ui {
         return t.getMessage() == null ? "error" : t.getMessage();
     }
 
+    private String relayErrorText(String code) {
+        if ("relay_not_configured".equals(code)) return tr("Relay не настроен: выберите режим Self-hosted (или AUTO) и укажите HTTPS-адрес Relay", "Relay is not configured: select Self-hosted (or AUTO) mode and enter the Relay HTTPS URL");
+        if ("https_required".equals(code)) return tr("Нужен HTTPS-адрес Relay, например https://relay.example.com:24443", "An HTTPS Relay URL is required, e.g. https://relay.example.com:24443");
+        if ("bad_url".equals(code)) return tr("Некорректный адрес Relay", "Invalid Relay URL");
+        return code;
+    }
+
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(activity);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -221,6 +228,7 @@ final class FluxSyncV2Ui {
         }
         LinearLayout relayBox = new LinearLayout(activity); relayBox.setOrientation(LinearLayout.VERTICAL);
         relayField = field(relayBox, tr("HTTPS-адрес Relay (для self-hosted/AUTO)", "Relay HTTPS URL (self-hosted/AUTO)"), relayField == null ? st.optString("relayUrl", "") : relayField.getText().toString(), InputType.TYPE_TEXT_VARIATION_URI);
+        relayField.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) { try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {} } });
         userField = field(relayBox, tr("Логин Relay", "Relay username"), userField == null ? st.optString("relayUser", "") : userField.getText().toString(), InputType.TYPE_CLASS_TEXT);
         passField = field(relayBox, tr("Пароль / код MFA", "Password / MFA code"), passField == null ? "" : passField.getText().toString(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         inviteField = field(relayBox, tr("Код приглашения (для регистрации)", "Invite code (registration)"), inviteField == null ? "" : inviteField.getText().toString(), InputType.TYPE_CLASS_TEXT);
@@ -228,22 +236,25 @@ final class FluxSyncV2Ui {
         button(authRow, tr("Войти", "Sign in"), true, () -> {
             String u = userField.getText().toString().trim(), p = passField.getText().toString();
             String existingTicket = st.optString("mfaTicket", "");
+            try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
             background(() -> {
                 FluxSyncV2.RelayResult r = existingTicket.isEmpty() ? FluxSyncV2.relayLogin(activity, u, p, "", "") : FluxSyncV2.relayLogin(activity, u, "", existingTicket, p);
                 JSONObject s = FluxSyncV2.state(activity);
                 try { if (r.mfaRequired) s.put("mfaTicket", r.ticket); else { s.put("mfaTicket", ""); s.remove("mfaPass"); } } catch (Exception ignored) {}
                 FluxSyncV2.saveState(activity, s);
-                status = r.mfaRequired ? tr("Введите код MFA в поле пароля и нажмите «Войти»", "Enter the MFA code in the password field and press Sign in") : r.ok ? tr("Вход выполнен, устройство зарегистрировано на Relay", "Signed in, device registered on Relay") : tr("Ошибка: ", "Error: ") + r.error;
+                status = r.mfaRequired ? tr("Введите код MFA в поле пароля и нажмите «Войти»", "Enter the MFA code in the password field and press Sign in") : r.ok ? tr("Вход выполнен, устройство зарегистрировано на Relay", "Signed in, device registered on Relay") : tr("Ошибка: ", "Error: ") + relayErrorText(r.error);
                 statusError = !r.ok && !r.mfaRequired; render();
             });
         });
         button(authRow, tr("Регистрация", "Register"), false, () -> {
             String u = userField.getText().toString().trim(), p = passField.getText().toString(), inv = inviteField.getText().toString().trim();
-            background(() -> { FluxSyncV2.RelayResult r = FluxSyncV2.relayRegister(activity, u, p, inv); status = r.ok ? tr("Зарегистрировано — войдите", "Registered — sign in") : tr("Ошибка: ", "Error: ") + r.error; statusError = !r.ok; render(); });
+            try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
+            background(() -> { FluxSyncV2.RelayResult r = FluxSyncV2.relayRegister(activity, u, p, inv); status = r.ok ? tr("Зарегистрировано — войдите", "Registered — sign in") : tr("Ошибка: ", "Error: ") + relayErrorText(r.error); statusError = !r.ok; render(); });
         });
         button(authRow, tr("Выйти", "Sign out"), false, () -> { FluxSyncV2.relaySignOut(activity); status = tr("Выход выполнен", "Signed out"); statusError = false; render(); });
         button(authRow, tr("Устройства Relay", "Relay devices"), false, () -> background(() -> {
             try {
+                try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
                 JSONArray dir = FluxSyncV2.relayDirectory(activity); final JSONArray fdir = dir;
                 handler.post(() -> showDirectory(fdir));
             } catch (Exception e) { status = tr("Ошибка: ", "Error: ") + errorText(e); statusError = true; render(); }

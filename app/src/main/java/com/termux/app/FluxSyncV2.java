@@ -843,14 +843,35 @@ final class FluxSyncV2 {
     static String effectiveRelayUrl(JSONObject st) {
         String mode = st.optString("mode", "lan");
         if ("cloud".equals(mode)) return FluxSyncV2Config.OFFICIAL_CLOUD_URL;
-        if ("selfhosted".equals(mode)) return st.optString("relayUrl", "");
-        if ("auto".equals(mode)) { String u = st.optString("relayUrl", ""); return u; }
+        if ("selfhosted".equals(mode)) return st.optString("relayUrl", "").trim();
+        if ("auto".equals(mode)) return st.optString("relayUrl", "").trim();
         return "";
+    }
+
+    /** Clears credentials that belong to the previous Relay server/URL. */
+    static void clearRelayCredentials(JSONObject st) throws Exception {
+        st.put("relaySession", "").put("relayDeviceToken", "").put("relayDeviceId", "").put("relayUser", "");
+        st.put("mfaTicket", ""); st.remove("mfaPass");
+    }
+
+    /** Persists the Relay URL edited in the UI; changing the server invalidates old Relay credentials. */
+    static void setRelayUrl(Context c, String relayUrl) throws Exception {
+        String url = relayUrl == null ? "" : relayUrl.trim();
+        JSONObject st = state(c);
+        String old = st.optString("relayUrl", "").trim();
+        if (url.equals(old)) return;
+        st.put("relayUrl", url);
+        clearRelayCredentials(st);
+        saveState(c, st);
+        stopChannel();
     }
 
     static void setMode(Context c, String mode, String relayUrl) throws Exception {
         JSONObject st = state(c);
-        st.put("mode", mode); if (relayUrl != null) st.put("relayUrl", relayUrl.trim());
+        String url = relayUrl == null ? st.optString("relayUrl", "").trim() : relayUrl.trim();
+        String old = st.optString("relayUrl", "").trim();
+        st.put("mode", mode).put("relayUrl", url);
+        if (!old.equals(url)) clearRelayCredentials(st);
         saveState(c, st);
         stopChannel();
         ensureChannel(c);
@@ -858,18 +879,22 @@ final class FluxSyncV2 {
 
     static RelayResult relayRegister(Context c, String username, String password, String invite) {
         RelayResult r = new RelayResult();
-        try { FluxRelayV2.register(effectiveRelayUrl(state(c)), username.trim(), password, invite); r.ok = true; }
+        String url = effectiveRelayUrl(state(c));
+        if (url.isEmpty()) { r.error = "relay_not_configured"; return r; }
+        try { FluxRelayV2.register(url, username.trim(), password, invite); r.ok = true; }
         catch (Exception e) { r.error = e instanceof FluxRelayV2.RelayException ? ((FluxRelayV2.RelayException) e).code : "network_error"; }
         return r;
     }
 
     static RelayResult relayLogin(Context c, String username, String password, String mfaTicket, String mfaCode) {
         RelayResult r = new RelayResult();
+        String url = effectiveRelayUrl(state(c));
+        if (url.isEmpty()) { r.error = "relay_not_configured"; return r; }
         try {
             JSONObject root;
-            if (mfaTicket != null && !mfaTicket.isEmpty()) root = FluxRelayV2.loginMfa(effectiveRelayUrl(state(c)), mfaTicket, mfaCode == null ? "" : mfaCode);
+            if (mfaTicket != null && !mfaTicket.isEmpty()) root = FluxRelayV2.loginMfa(url, mfaTicket, mfaCode == null ? "" : mfaCode);
             else {
-                root = FluxRelayV2.login(effectiveRelayUrl(state(c)), username.trim(), password);
+                root = FluxRelayV2.login(url, username.trim(), password);
                 if (root.optBoolean("mfaRequired", false)) { r.mfaRequired = true; r.ticket = root.optString("ticket", ""); return r; }
             }
             String session = root.optString("token", "");

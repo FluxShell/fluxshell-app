@@ -67,6 +67,7 @@ internal sealed class SyncView : UserControl, IDisposable
                 shell.Alert(T("FluxShell Cloud", "FluxShell Cloud"), T("Официальный сервер FluxShell Cloud не настроен в этой сборке. Владелец проекта может развернуть Relay и указать публичный HTTPS-адрес при сборке (FLUXSHELL_CLOUD_URL) либо использовать режим «Собственный Relay».",
                     "The official FluxShell Cloud server is not configured in this build. The project owner can deploy the Relay and set its public HTTPS URL at build time (FLUXSHELL_CLOUD_URL), or use Self-hosted Relay."));
             }
+            CommitRelayUrl();
             state.SyncTransportMode = mode; shell.SaveState(); rt?.ReloadRelaySettings(); Refresh();
         };
         row1.Children.Add(modeCombo);
@@ -75,11 +76,12 @@ internal sealed class SyncView : UserControl, IDisposable
         relayUrlBox.Width = 300; relayUrlBox.Margin = new Thickness(0, 0, 8, 6); relayUrlBox.Text = state.RelayUrl ?? "";
         relayUrlBox.ToolTip = T("HTTPS-адрес совместимого Relay, например https://relay.example.com", "HTTPS address of a compatible Relay, e.g. https://relay.example.com");
         AutomationProperties.SetAutomationId(relayUrlBox, "SyncRelayUrl");
-        relayUrlBox.LostFocus += (_, _) => { string url = relayUrlBox.Text.Trim(); if (url == (state.RelayUrl ?? "")) return; state.RelayUrl = url; shell.SaveState(); rt?.ReloadRelaySettings(); Refresh(); };
+        relayUrlBox.LostFocus += (_, _) => { CommitRelayUrl(); Refresh(); };
         relayUrlRow.Children.Add(relayUrlBox);
         relayUrlRow.Children.Add(Ui.Button(T("Проверить доступность", "Check availability"), "Icon.NavGlobe", async () => await CheckServerAsync(), small: true));
         var openRelay = Ui.Button(T("Открыть админ-панель Relay", "Open Relay admin"), "Icon.NavServer", () =>
         {
+            CommitRelayUrl();
             string url = rt?.ConfiguredRelayUrlEffective(out _) ?? "";
             if (url.Length == 0) { serverStatus.Text = T("Адрес Relay не настроен", "Relay URL is not configured"); return; }
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url.TrimEnd('/') + "/admin/") { UseShellExecute = true }); } catch { }
@@ -336,9 +338,19 @@ internal sealed class SyncView : UserControl, IDisposable
     }
 
     // ---------- server actions ----------
+    void CommitRelayUrl()
+    {
+        string url = relayUrlBox.Text.Trim();
+        if (url == (shell.State.RelayUrl ?? "")) return;
+        shell.State.RelayUrl = url;
+        shell.SaveState();
+        rt?.ReloadRelaySettings();
+    }
+
     async Task CheckServerAsync()
     {
         if (rt is null) return;
+        CommitRelayUrl();
         string url = modeCombo.SelectedIndex switch { 1 => RelayApi.OfficialCloudUrl, _ => relayUrlBox.Text.Trim() };
         if (modeCombo.SelectedIndex == 3) url = !string.IsNullOrWhiteSpace(relayUrlBox.Text) ? relayUrlBox.Text.Trim() : (shell.State.AllowCloudInAuto ? RelayApi.OfficialCloudUrl : "");
         if (string.IsNullOrEmpty(url)) { serverStatus.Text = T("Укажите HTTPS-адрес Relay", "Enter the Relay HTTPS URL"); return; }
@@ -350,6 +362,7 @@ internal sealed class SyncView : UserControl, IDisposable
     async Task RelayLoginAsync()
     {
         if (rt is null) return;
+        CommitRelayUrl();
         authStatus.Text = T("Вход…", "Signing in…");
         RelayLoginResult result;
         if (mfaTicket.Length > 0) { result = await rt.RelayLoginAsync(userBox.Text, "", mfaTicket, mfaBox.Text.Trim()); }
@@ -363,6 +376,7 @@ internal sealed class SyncView : UserControl, IDisposable
     async Task RelayRegisterAsync()
     {
         if (rt is null) return;
+        CommitRelayUrl();
         if (passBox.Password.Length < 8) { authStatus.Text = T("Пароль должен быть не короче 8 символов", "Password must be at least 8 characters"); return; }
         authStatus.Text = T("Регистрация…", "Registering…");
         var reg = await rt.RelayRegisterAsync(userBox.Text, passBox.Password, inviteBox.Text.Trim());
@@ -373,6 +387,7 @@ internal sealed class SyncView : UserControl, IDisposable
     async Task LoadDirectoryAsync()
     {
         if (rt is null) return;
+        CommitRelayUrl();
         directoryPanel.Children.Clear();
         var (ok, error, devices) = await rt.RelayDirectoryAsync();
         if (!ok) { directoryPanel.Children.Add(Ui.Text(T("Не удалось получить список: ", "Cannot load directory: ") + SyncText.Error(error, russian), 11.5, "Brush.Danger", wrap: true)); return; }

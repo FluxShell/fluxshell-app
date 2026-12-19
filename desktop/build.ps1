@@ -7,7 +7,7 @@ $env:TEMP = "$root\temp"
 $env:TMP = $env:TEMP
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $sdk = "$root\.dotnet\dotnet.exe"
-& $sdk build src/FluxShell.Desktop -o artifacts/0.1.0-alpha.8.2/win-x64 -c Release -r win-x64 --self-contained false --disable-build-servers -p:NuGetAudit=true
+& $sdk build src/FluxShell.Desktop -o artifacts/0.1.0-alpha.8.3/win-x64 -c Release -r win-x64 --self-contained false --disable-build-servers -p:NuGetAudit=true
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & $sdk build tests -c Release --disable-build-servers -p:NuGetAudit=true
 if ($LASTEXITCODE) { exit $LASTEXITCODE }

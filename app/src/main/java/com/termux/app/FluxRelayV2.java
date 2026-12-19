@@ -39,6 +39,7 @@ final class FluxRelayV2 {
         try {
             String v = url == null ? "" : url.trim();
             while (v.endsWith("/")) v = v.substring(0, v.length() - 1);
+            if (v.isEmpty()) throw new RelayException("relay_not_configured");
             URI u = new URI(v);
             String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(java.util.Locale.ROOT);
             String host = u.getHost() == null ? "" : u.getHost();

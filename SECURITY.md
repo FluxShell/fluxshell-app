@@ -5,7 +5,7 @@ Please do not open a public issue for security problems. Report them privately t
 Не открывайте публичные issue для уязвимостей. Используйте приватные GitHub Security Advisories этого репозитория и только изолированные тестовые данные.
 
 ## Supported versions / Поддерживаемые версии
-Only the latest alpha releases of Android (`0.1.0-alpha.4.5.3`), Desktop (`0.1.0-alpha.8.2`) and Relay (`1.0.0`) receive security fixes. Older alphas are unsupported.
+Only the latest alpha releases of Android (`0.1.0-alpha.4.5.4`), Desktop (`0.1.0-alpha.8.3`) and Relay (`1.0.0`) receive security fixes. Older alphas are unsupported.
 
 ## Security model / Модель безопасности
 - **E2EE:** Sync 2.0 and FluxShell Remote use protocol v2 envelopes (ECDSA P-256, ECDH P-256 + HKDF-SHA256, AES-256-GCM); keys are separated per purpose (`sync`/`remote`/`control`/`pair`). Relay and network attackers see opaque ciphertext and metadata only.

@@ -112,3 +112,15 @@ Not executed: physical Android device tests (UI pairing, QR scanning via `FluxSy
 - Android: `:app:compileReleaseJavaWithJavac` OK, `:app:assembleRelease --offline` — BUILD SUCCESSFUL, APK `com.fluxshell` versionCode 28, 0.1.0-alpha.4.5.3, zipalign OK, unsigned.
 
 **Не выполнено:** проверка на физическом Android-устройстве (UI/жесты/клиент целиком — `adb devices` пуст); живой сеанс Android↔Windows с ручным нажатием кнопки в модальном окне; EN-локаль/DPI новых надписей; Relay-путь Remote не перепроверялся (код Relay не менялся; изменения транспорта Relay отсутствуют).
+
+## 8. Addendum — исправление `https_required` в Android Relay (Android 0.1.0-alpha.4.5.4, versionCode 29 / Desktop 0.1.0-alpha.8.3)
+
+**Первопричина.** В Android 4.5.3 поле «HTTPS-адрес Relay» сохранялось в состояние только при нажатии кнопки режима или потере фокуса, а кнопки «Войти», «Регистрация» и «Устройства Relay» читали сохранённый `relayUrl`. Если адрес вводили после выбора Self-hosted, вход выполнялся с пустым URL и `FluxRelayV2.normalizeBase("")` возвращал `https_required`. Воспроизведено Robolectric-тестом на реальном коде до исправления (ожидалось `relay_not_configured`, получено `https_required`). Корректный URL с портом `:24443` нормализатор принимал и до исправления.
+
+**Исправление.** Android: `FluxSyncV2.setRelayUrl` (trim, сброс старых Relay-сессии/токена устройства при смене URL), сохранение поля перед входом/регистрацией/списком устройств и при потере фокуса, guard пустого URL → `relay_not_configured`, `normalizeBase("")` → `relay_not_configured`, понятные тексты ошибок. Desktop: `SyncView.CommitRelayUrl()` перед входом/регистрацией/списком устройств/проверкой/сменой режима (аналогичная ошибка `https_required` на Windows не возникала — возвращался `relay_not_configured`). Reverse proxy: `X-Forwarded-For` перезаписывается `$remote_addr`.
+
+**Проверки.**
+- Android unit `FluxRelayUrlTest`: 4/4 PASS (порт 24443, пустой URL, сохранение URL, сброс старых credentials).
+- Desktop `Checks.dll --fast`: 164 PASS / 0 FAIL.
+- Публичный HTTPS/WSS (self-hosted Relay за Nginx, нестандартный порт): `/healthz` 200, HSTS/nosniff/referrer, вход пользователя 200, регистрация устройства 201, WSS upgrade 101 + auth → `hello`; временный пользователь удалён; закрытая регистрация 403 `registration_closed`.
+- Реальный ввод в UI на физическом Android-устройстве и живой сеанс Android через Relay **не проверялись** (устройства в среде нет).

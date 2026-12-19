@@ -26,3 +26,9 @@ Public package source snapshot: https://github.com/FluxShell/fluxshell-packages/
 - Before building run `bash scripts/fetch-flux-bootstrap.sh` (pinned archive, SHA-256 verified, `*.zip` is git-ignored) and optionally `bash scripts/build-flux-askpass.sh` (native `libflux-askpass.so`). The earlier alpha 3.5 provenance notes and `binaries.sha256` below describe the 3.5 snapshot; update binary hashes for a new F-Droid release only after F-Droid itself builds it.
 - The signed APK attached to GitHub Releases (`FluxShell-0.1.0-alpha.4.5.3-arm64.apk`) is signed with the existing FluxShell release certificate (SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`), not with the F-Droid key; F-Droid builds and signs its own APK from this source tree.
 - Security: the historical Termux public test keystore (`app/testkey_untrusted.jks`) is no longer part of the source tree; no real keystore, signing password, API key or private key is stored in the repository.
+
+## Alpha 4.5.4 update (Android 0.1.0-alpha.4.5.4, versionCode 29)
+
+- Root structure (`app/`, `fastlane/`, `gradle/`, `terminal-emulator/`, `terminal-view/`, `termux-shared/`) is unchanged for F-Droid; source tree contains the `https_required` Relay URL fix (URL saved before sign-in, empty URL reports `relay_not_configured`, non-standard HTTPS ports supported).
+- F-Droid build: `./gradlew -PfluxshellFdroid=true :app:assembleRelease` (disables in-app self-update via `FLUX_SELF_UPDATE=false`). Before building run `bash scripts/fetch-flux-bootstrap.sh` and optionally `bash scripts/build-flux-askpass.sh`.
+- The GitHub Releases APK `FluxShell-0.1.0-alpha.4.5.4-arm64.apk` (versionCode 29) is signed with the existing FluxShell release certificate (SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`, v1/v2/v3), not with the F-Droid key; F-Droid builds and signs its own APK from this source tree. No keystore, signing password or other secret is included.
