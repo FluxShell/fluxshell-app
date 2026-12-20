@@ -926,7 +926,7 @@ public final class TermuxService extends Service implements AppShell.AppShellCli
         builder.setStyle(new Notification.BigTextStyle().bigText(expandedText));
 
         // Set background color for small notification icon
-        builder.setColor(0xFF4ADE80);
+        builder.setColor(0xFF34D9A0);
 
         // TermuxSessions are always ongoing
         builder.setOngoing(true);

@@ -27,7 +27,7 @@ public partial class MainWindow : Window, IRemoteHostShell
     void IRemoteHostShell.Notify(string title, string message) => Notify(title, message);
     bool IRemoteHostShell.Confirm(string title, string message, string confirmLabel) => Confirm(title, message, confirmLabel);
 
-    internal const string AppVersion = "0.1.0-alpha.8.7";
+    internal const string AppVersion = "0.1.0-alpha.8.8";
 
     readonly string statePath = ResolveStatePath();
 
@@ -448,7 +448,7 @@ public partial class MainWindow : Window, IRemoteHostShell
         NavHeading.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         LocalCard.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         VersionCard.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        SidebarNavPanel.Margin = compact ? new Thickness(8, 8, 8, 8) : new Thickness(14, 20, 14, 0);
+        SidebarNavPanel.Margin = compact ? new Thickness(8, 8, 8, 8) : new Thickness(12, 14, 12, 0);
 
         double mainWidth = Math.Max(0, width - sidebarWidth);
         StatusChip.Visibility = mainWidth < 560 ? Visibility.Collapsed : Visibility.Visible;

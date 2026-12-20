@@ -68,7 +68,7 @@ internal sealed class HelpView : UserControl
 
         // ---------- content ----------
         var contentBorder = new Border { Background = (Brush)FindResource("Brush.Surface"), BorderBrush = (Brush)FindResource("Brush.Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Margin = new Thickness(6, 16, 18, 16) };
-        contentPanel.Margin = new Thickness(22, 18, 22, 24);
+        contentPanel.Margin = new Thickness(16, 14, 16, 18);
         contentScroll.Content = contentPanel;
         contentBorder.Child = contentScroll;
         Grid.SetColumn(contentBorder, 1);

@@ -26,40 +26,40 @@ final class FluxSshProfiles {
     }
     private TextView screenButton(String title,int color,int background,Runnable action){
         TextView b=screenText(title,14,color);b.setGravity(android.view.Gravity.CENTER);b.setMinHeight(dp(48));b.setPadding(dp(10),dp(8),dp(10),dp(8));b.setFocusable(true);b.setClickable(true);
-        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x2634D399),surface(background,10),surface(0xFFFFFFFF,10)));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3334D9A0),surface(background,10),surface(0xFFFFFFFF,10)));
         b.setOnClickListener(v->action.run());return b;
     }
     void show() {
         if(activity.isFinishing()||activity.isDestroyed())return;
         try{
             JSONArray profiles=loadHistoryProfiles();
-            android.app.Dialog screen=new android.app.Dialog(activity);
+            android.app.Dialog screen=new FluxDialog(activity);
             screen.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-            LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(12),dp(16),dp(12));body.setBackgroundColor(0xFF0B1018);
+            LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(16),dp(12),dp(16),dp(12));body.setBackgroundColor(0xFF0A0D0F);
             LinearLayout header=new LinearLayout(activity);header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            TextView back=screenButton("",0xFFF1F5F9,0xFF141D2A,screen::dismiss);FluxSftpUi.squareIcon(activity,back,com.termux.R.drawable.ic_flux_nav_back,0xFFF1F5F9);back.setContentDescription(tr("Назад","Back"));header.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            TextView title=screenText(tr("SSH-серверы","SSH servers"),23,0xFFF1F5F9);title.setTypeface(null,android.graphics.Typeface.BOLD);title.setPadding(dp(12),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1f));
-            TextView create=screenButton("",0xFF4ADE80,0xFF203B30,()->{screen.dismiss();edit(profiles,-1);});FluxSftpUi.squareIcon(activity,create,com.termux.R.drawable.ic_flux_nav_plus,0xFF4ADE80);create.setContentDescription(tr("Добавить сервер","Add server"));header.addView(create,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            TextView help=screenButton("?",0xFF4ADE80,0xFF141D2A,()->FluxHelp.show(activity,"ssh-profiles"));help.setContentDescription(tr("Как пользоваться","How to use"));header.addView(help,new LinearLayout.LayoutParams(dp(44),dp(44)));
+            TextView back=screenButton("",0xFFE9F0ED,0xFF14191C,screen::dismiss);FluxSftpUi.squareIcon(activity,back,com.termux.R.drawable.ic_flux_nav_back,0xFFE9F0ED);back.setContentDescription(tr("Назад","Back"));header.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            TextView title=screenText(tr("SSH-серверы","SSH servers"),23,0xFFE9F0ED);title.setTypeface(null,android.graphics.Typeface.BOLD);title.setPadding(dp(12),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1f));
+            TextView create=screenButton("",0xFF34D9A0,0xFF15271F,()->{screen.dismiss();edit(profiles,-1);});FluxSftpUi.squareIcon(activity,create,com.termux.R.drawable.ic_flux_nav_plus,0xFF34D9A0);create.setContentDescription(tr("Добавить сервер","Add server"));header.addView(create,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            TextView help=screenButton("?",0xFF34D9A0,0xFF14191C,()->FluxHelp.show(activity,"ssh-profiles"));help.setContentDescription(tr("Как пользоваться","How to use"));header.addView(help,new LinearLayout.LayoutParams(dp(44),dp(44)));
             body.addView(header,new LinearLayout.LayoutParams(-1,-2));
-            EditText search=new EditText(activity);search.setSingleLine(true);search.setHint(tr("Название, адрес, пользователь","Name, address, username"));search.setTextColor(0xFFF1F5F9);search.setHintTextColor(0xFF94A3B8);search.setPadding(dp(14),dp(10),dp(14),dp(10));search.setBackground(surface(0xFF141D2A,12));
+            EditText search=new EditText(activity);search.setSingleLine(true);search.setHint(tr("Название, адрес, пользователь","Name, address, username"));search.setTextColor(0xFFE9F0ED);search.setHintTextColor(0xFF98A6A1);search.setPadding(dp(14),dp(10),dp(14),dp(10));search.setBackground(surface(0xFF14191C,12));
             LinearLayout.LayoutParams searchParams=new LinearLayout.LayoutParams(-1,dp(48));searchParams.topMargin=dp(16);searchParams.bottomMargin=dp(12);body.addView(search,searchParams);
             final boolean[] favoritesOnly={false};
             final boolean[] sortByName={false};
             final Runnable[] rerender=new Runnable[1];
             final java.util.ArrayList<Runnable> liveUpdates=new java.util.ArrayList<>();
             LinearLayout filters=new LinearLayout(activity);filters.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            TextView all=screenButton(tr("Все","All"),0xFF4ADE80,0xFF203B30,()->{favoritesOnly[0]=false;rerender[0].run();});
-            TextView favorites=screenButton(tr("Избранное","Favorites"),0xFFF1F5F9,0xFF141D2A,()->{favoritesOnly[0]=true;rerender[0].run();});
-            TextView sort=screenButton(tr("Недавние","Recent"),0xFF94A3B8,0xFF141D2A,()->{sortByName[0]=!sortByName[0];rerender[0].run();});
+            TextView all=screenButton(tr("Все","All"),0xFF34D9A0,0xFF15271F,()->{favoritesOnly[0]=false;rerender[0].run();});
+            TextView favorites=screenButton(tr("Избранное","Favorites"),0xFFE9F0ED,0xFF14191C,()->{favoritesOnly[0]=true;rerender[0].run();});
+            TextView sort=screenButton(tr("Недавние","Recent"),0xFF98A6A1,0xFF14191C,()->{sortByName[0]=!sortByName[0];rerender[0].run();});
             for(TextView button:new TextView[]{all,favorites,sort}){LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,-2,1);fp.setMargins(0,0,dp(4),dp(10));filters.addView(button,fp);}
             body.addView(filters);
-            TextView counter=screenText("",12,0xFF94A3B8);body.addView(counter);
+            TextView counter=screenText("",12,0xFF98A6A1);body.addView(counter);
             ScrollView scroll=new ScrollView(activity);scroll.setFillViewport(true);LinearLayout list=new LinearLayout(activity);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
             Runnable render=()->{
                 list.removeAllViews();liveUpdates.clear();
-                all.setBackground(surface(favoritesOnly[0]?0xFF141D2A:0xFF203B30,10));all.setTextColor(favoritesOnly[0]?0xFFF1F5F9:0xFF4ADE80);all.setSelected(!favoritesOnly[0]);
-                favorites.setBackground(surface(favoritesOnly[0]?0xFF203B30:0xFF141D2A,10));favorites.setTextColor(favoritesOnly[0]?0xFF4ADE80:0xFFF1F5F9);favorites.setSelected(favoritesOnly[0]);
+                all.setBackground(surface(favoritesOnly[0]?0xFF14191C:0xFF15271F,10));all.setTextColor(favoritesOnly[0]?0xFFE9F0ED:0xFF34D9A0);all.setSelected(!favoritesOnly[0]);
+                favorites.setBackground(surface(favoritesOnly[0]?0xFF15271F:0xFF14191C,10));favorites.setTextColor(favoritesOnly[0]?0xFF34D9A0:0xFFE9F0ED);favorites.setSelected(favoritesOnly[0]);
                 sort.setText(sortByName[0]?tr("По имени","Name"):tr("Недавние","Recent"));
                 String query=search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);int visible=0;
                 java.util.ArrayList<Integer> order=new java.util.ArrayList<>();
@@ -71,41 +71,41 @@ final class FluxSshProfiles {
                     String name=profile.optString("name"),host=profile.optString("host"),user=profile.optString("user"),identity=profile.optString("identity");int port=profile.optInt("port");
                     if(!(name+" "+host+" "+user+" "+port).toLowerCase(java.util.Locale.ROOT).contains(query))continue;
                     visible++;
-                    LinearLayout card=new LinearLayout(activity);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(14),dp(16),dp(14));card.setBackground(surface(0xFF141D2A,16));
+                    LinearLayout card=new LinearLayout(activity);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(14),dp(16),dp(14));card.setBackground(surface(0xFF14191C,16));
                     LinearLayout head=new LinearLayout(activity);head.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                    ImageView icon=new ImageView(activity);icon.setImageResource(com.termux.R.drawable.ic_flux_nav_server);icon.setColorFilter(0xFF4ADE80);icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);head.addView(icon,new LinearLayout.LayoutParams(dp(32),dp(32)));
+                    ImageView icon=new ImageView(activity);icon.setImageResource(com.termux.R.drawable.ic_flux_nav_server);icon.setColorFilter(0xFF34D9A0);icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);head.addView(icon,new LinearLayout.LayoutParams(dp(32),dp(32)));
                     LinearLayout info=new LinearLayout(activity);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(dp(12),0,0,0);
-                    TextView nameView=screenText(name,19,0xFFF1F5F9);nameView.setTypeface(null,android.graphics.Typeface.BOLD);info.addView(nameView);info.addView(screenText(host+":"+port,14,0xFF94A3B8));info.addView(screenText(user,13,0xFF94A3B8));head.addView(info,new LinearLayout.LayoutParams(0,-2,1f));
+                    TextView nameView=screenText(name,19,0xFFE9F0ED);nameView.setTypeface(null,android.graphics.Typeface.BOLD);info.addView(nameView);info.addView(screenText(host+":"+port,14,0xFF98A6A1));info.addView(screenText(user,13,0xFF98A6A1));head.addView(info,new LinearLayout.LayoutParams(0,-2,1f));
                     boolean starred=profile.optBoolean("favorite");
-                    TextView star=screenButton(starred?"★":"☆",starred?0xFFFBBF24:0xFF94A3B8,0xFF202C3C,()->{boolean before=profile.optBoolean("favorite");try{profile.put("favorite",!before);if(save(profiles))rerender[0].run();else profile.put("favorite",before);}catch(JSONException e){message(tr("Ошибка сохранения","Save failed"));}});
+                    TextView star=screenButton(starred?"★":"☆",starred?0xFFFBBF24:0xFF98A6A1,0xFF1D2428,()->{boolean before=profile.optBoolean("favorite");try{profile.put("favorite",!before);if(save(profiles))rerender[0].run();else profile.put("favorite",before);}catch(JSONException e){message(tr("Ошибка сохранения","Save failed"));}});
                     star.setTextSize(24);star.setContentDescription(starred?tr("Убрать из избранного","Remove favorite"):tr("Добавить в избранное","Add favorite"));head.addView(star,new LinearLayout.LayoutParams(dp(48),dp(48)));card.addView(head);
-                    TextView key=screenText(identity.isEmpty()?tr("Ключ: по умолчанию","Key: default"):tr("Ключ: ","Key: ")+identity,13,0xFF4ADE80);key.setPadding(0,dp(12),0,dp(4));card.addView(key);
-                    if(profile.optBoolean("persistent"))card.addView(screenText("tmux: "+FluxSyncProfile.effectiveTmuxSession(name,true,profile.optString("tmux_session",""))+" · "+tr("попыток: ","retries: ")+sshOption(profile,"retries",5,0,10),12,0xFF94A3B8));
-                    if(!profile.optString("group","").isEmpty())card.addView(screenText(profile.optString("group",""),12,0xFF94A3B8));
-                    card.addView(screenText("KeepAlive: "+sshOption(profile,"keepalive",30,5,120)+"s · Timeout: "+sshOption(profile,"connect_timeout",10,3,60)+"s",12,0xFF94A3B8));
-                    TextView state=screenText("",13,0xFF94A3B8);state.setPadding(0,dp(8),0,0);card.addView(state);
+                    TextView key=screenText(identity.isEmpty()?tr("Ключ: по умолчанию","Key: default"):tr("Ключ: ","Key: ")+identity,13,0xFF34D9A0);key.setPadding(0,dp(12),0,dp(4));card.addView(key);
+                    if(profile.optBoolean("persistent"))card.addView(screenText("tmux: "+FluxSyncProfile.effectiveTmuxSession(name,true,profile.optString("tmux_session",""))+" · "+tr("попыток: ","retries: ")+sshOption(profile,"retries",5,0,10),12,0xFF98A6A1));
+                    if(!profile.optString("group","").isEmpty())card.addView(screenText(profile.optString("group",""),12,0xFF98A6A1));
+                    card.addView(screenText("KeepAlive: "+sshOption(profile,"keepalive",30,5,120)+"s · Timeout: "+sshOption(profile,"connect_timeout",10,3,60)+"s",12,0xFF98A6A1));
+                    TextView state=screenText("",13,0xFF98A6A1);state.setPadding(0,dp(8),0,0);card.addView(state);
                     LinearLayout controls=new LinearLayout(activity);controls.setPadding(0,dp(12),0,0);controls.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                    TextView connectButton=screenButton(tr("Подключиться","Connect"),0xFF4ADE80,0xFF203B30,()->{screen.dismiss();connect(profile);});controls.addView(connectButton,new LinearLayout.LayoutParams(0,-2,1f));
-                    Runnable update=()->{com.termux.terminal.TerminalSession running=profile.optBoolean("persistent")?FluxSshStatus.findRunning(activity.getTermuxService(),user+"@"+host,port,profile):null;int color=running==null?0xFF94A3B8:FluxSshStatus.tabColor(running);String status=running==null?(profile.optBoolean("persistent")?tr("Нет активной вкладки","No active tab"):tr("Обычное SSH","Standard SSH")):color==0xFF34D399?tr("SSH подключено","SSH connected"):color==0xFFFBBF24?tr("Переподключение","Reconnecting"):color==0xFF60A5FA?tr("Подключение","Connecting"):tr("SSH-сессия открыта","SSH session open");if(!android.text.TextUtils.equals(state.getText(),status))state.setText(status);state.setTextColor(color);String titleText=running==null?tr("Подключиться","Connect"):tr("Открыть терминал","Open terminal");if(!android.text.TextUtils.equals(connectButton.getText(),titleText))connectButton.setText(titleText);};
+                    TextView connectButton=screenButton(tr("Подключиться","Connect"),0xFF34D9A0,0xFF15271F,()->{screen.dismiss();connect(profile);});controls.addView(connectButton,new LinearLayout.LayoutParams(0,-2,1f));
+                    Runnable update=()->{com.termux.terminal.TerminalSession running=profile.optBoolean("persistent")?FluxSshStatus.findRunning(activity.getTermuxService(),user+"@"+host,port,profile):null;int color=running==null?0xFF98A6A1:FluxSshStatus.tabColor(running);String status=running==null?(profile.optBoolean("persistent")?tr("Нет активной вкладки","No active tab"):tr("Обычное SSH","Standard SSH")):color==0xFF34D399?tr("SSH подключено","SSH connected"):color==0xFFFBBF24?tr("Переподключение","Reconnecting"):color==0xFF60A5FA?tr("Подключение","Connecting"):tr("SSH-сессия открыта","SSH session open");if(!android.text.TextUtils.equals(state.getText(),status))state.setText(status);state.setTextColor(color);String titleText=running==null?tr("Подключиться","Connect"):tr("Открыть терминал","Open terminal");if(!android.text.TextUtils.equals(connectButton.getText(),titleText))connectButton.setText(titleText);};
                     liveUpdates.add(update);update.run();
                     LinearLayout.LayoutParams secondary=new LinearLayout.LayoutParams(-2,-2);secondary.leftMargin=dp(8);
-                    controls.addView(screenButton("SFTP",0xFFF1F5F9,0xFF202C3C,()->{screen.dismiss();connectSftp(profile);}),secondary);
+                    controls.addView(screenButton("SFTP",0xFFE9F0ED,0xFF1D2428,()->{screen.dismiss();connectSftp(profile);}),secondary);
                     LinearLayout.LayoutParams more=new LinearLayout.LayoutParams(dp(48),-2);more.leftMargin=dp(8);
-                    TextView menu=screenButton("⋮",0xFFF1F5F9,0xFF202C3C,()->{screen.dismiss();actions(profiles,index);});menu.setContentDescription(tr("Управление сервером ","Manage server ")+name);controls.addView(menu,more);card.addView(controls);TextView manage=screenButton(tr("Управление сервером","Server workspace"),0xFF4ADE80,0xFF202C3C,()->{screen.dismiss();connectGraphical(profile,0);});LinearLayout.LayoutParams manageParams=new LinearLayout.LayoutParams(-1,-2);manageParams.topMargin=dp(8);card.addView(manage,manageParams);
+                    TextView menu=screenButton("⋮",0xFFE9F0ED,0xFF1D2428,()->{screen.dismiss();actions(profiles,index);});menu.setContentDescription(tr("Управление сервером ","Manage server ")+name);controls.addView(menu,more);card.addView(controls);TextView manage=screenButton(tr("Управление сервером","Server workspace"),0xFF34D9A0,0xFF1D2428,()->{screen.dismiss();connectGraphical(profile,0);});LinearLayout.LayoutParams manageParams=new LinearLayout.LayoutParams(-1,-2);manageParams.topMargin=dp(8);card.addView(manage,manageParams);
                     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(12);list.addView(card,cp);
                 }
                 counter.setText(tr("СЕРВЕРЫ · ","SERVERS · ")+visible+" / "+profiles.length());
-                if(visible==0){TextView empty=screenText(favoritesOnly[0]?tr("Нет избранных серверов","No favorite servers"):query.isEmpty()?tr("Добавьте свой первый сервер","Add your first server"):tr("Серверы не найдены","No servers found"),16,0xFF94A3B8);empty.setGravity(android.view.Gravity.CENTER);empty.setPadding(0,dp(40),0,dp(40));list.addView(empty);}
+                if(visible==0){TextView empty=screenText(favoritesOnly[0]?tr("Нет избранных серверов","No favorite servers"):query.isEmpty()?tr("Добавьте свой первый сервер","Add your first server"):tr("Серверы не найдены","No servers found"),16,0xFF98A6A1);empty.setGravity(android.view.Gravity.CENTER);empty.setPadding(0,dp(40),0,dp(40));list.addView(empty);}
             };
             rerender[0]=render;
             search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){render.run();}public void afterTextChanged(android.text.Editable e){}});
-            body.addView(screenButton(tr("+ Добавить сервер","+ Add server"),0xFF4ADE80,0xFF203B30,()->{screen.dismiss();edit(profiles,-1);}),new LinearLayout.LayoutParams(-1,-2));
-            body.addView(screenButton(tr("SSH-ключи","SSH keys"),0xFFF1F5F9,0xFF141D2A,()->{screen.dismiss();new FluxSshKeys(activity,this::show).show();}),new LinearLayout.LayoutParams(-1,-2));
+            body.addView(screenButton(tr("+ Добавить сервер","+ Add server"),0xFF34D9A0,0xFF15271F,()->{screen.dismiss();edit(profiles,-1);}),new LinearLayout.LayoutParams(-1,-2));
+            body.addView(screenButton(tr("SSH-ключи","SSH keys"),0xFFE9F0ED,0xFF14191C,()->{screen.dismiss();new FluxSshKeys(activity,this::show).show();}),new LinearLayout.LayoutParams(-1,-2));
             body.setFocusableInTouchMode(true);body.requestFocus();screen.setContentView(body);render.run();screen.show();
             android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
             Runnable ticker=new Runnable(){public void run(){if(!screen.isShowing())return;for(Runnable update:liveUpdates)update.run();handler.postDelayed(this,1000);}};
             screen.setOnDismissListener(d->handler.removeCallbacks(ticker));handler.post(ticker);
-            android.view.Window w=screen.getWindow();if(w!=null){w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF0B1018));w.setLayout(-1,-1);w.setStatusBarColor(0xFF0B1018);w.setNavigationBarColor(0xFF0B1018);w.getDecorView().setSystemUiVisibility(0);w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);FluxSftpUi.safeFullscreen(w,body);}
+            android.view.Window w=screen.getWindow();if(w!=null){w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF0A0D0F));w.setLayout(-1,-1);w.setStatusBarColor(0xFF0A0D0F);w.setNavigationBarColor(0xFF0A0D0F);w.getDecorView().setSystemUiVisibility(0);w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);FluxSftpUi.safeFullscreen(w,body);}
         }catch(Exception e){message(tr("Не удалось открыть список SSH-серверов","Cannot open SSH server list"));}
     }
 

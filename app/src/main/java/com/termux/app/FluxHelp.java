@@ -1,7 +1,7 @@
 package com.termux.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.text.Editable;
@@ -293,7 +293,7 @@ final class FluxHelp {
         final WizardStep s = w.steps.get(i);
         boolean last = i == w.steps.size() - 1;
         String title = w.title + " · " + (ru ? "шаг " : "step ") + (i + 1) + "/" + w.steps.size();
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(title).setMessage(s.title + "\n\n" + s.text)
+        FluxDialog.Builder b = new FluxDialog.Builder(a).setTitle(title).setMessage(s.title + "\n\n" + s.text)
             .setPositiveButton(last ? (ru ? "Готово" : "Finish") : (ru ? "Далее" : "Next"), (d, which) -> {
                 if (last) show(a, w.helpId); else showWizard(a, w, i + 1);
             })

@@ -16,8 +16,12 @@ internal sealed class SyncView : UserControl, IDisposable
     readonly SyncV2Runtime? rt;
     readonly StackPanel root = new();
     readonly ScrollViewer scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
-    readonly TextBox relayUrlBox = new(), userBox = new(), inviteBox = new(), mfaBox = new();
-    readonly PasswordBox passBox = new();
+    readonly TextBox relayUrlBox = new(), userBox = new(), regUserBox = new(), inviteBox = new(), mfaBox = new(), passPlainBox = new(), regPassPlainBox = new();
+    readonly PasswordBox passBox = new(), regPassBox = new();
+    readonly StackPanel loginPanel = new(), registerPanel = new(), accountPanel = new(), authHost = new(), mfaField = new();
+    readonly Border accountCard = new();
+    readonly TextBlock accountTitle = new(), accountMeta = new();
+    string authPanel = "login";
     readonly TextBlock serverStatus = new(), authStatus = new(), pairStatus = new(), conflictInfo = new(), securityInfo = new(), statsInfo = new();
     readonly StackPanel directoryPanel = new(), conflictsPanel = new(), heldPanel = new(), historyPanel = new();
     readonly StackPanel relayPanel = new();
@@ -33,7 +37,7 @@ internal sealed class SyncView : UserControl, IDisposable
     {
         this.shell = shell; russian = shell.State.Russian; rt = shell.SyncV2;
         Background = Brushes.Transparent; Foreground = (Brush)FindResource("Brush.Text"); FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
-        root.Margin = new Thickness(22, 16, 24, 24);
+        root.Margin = new Thickness(16, 14, 16, 18);
         scroll.Content = root; Content = scroll;
         Build();
         if (rt is not null) { rt.Changed += OnChanged; rt.RelayStateChanged += OnChanged; }
@@ -72,12 +76,17 @@ internal sealed class SyncView : UserControl, IDisposable
         };
         row1.Children.Add(modeCombo);
         server.Children.Add(row1);
-        var relayUrlRow = new WrapPanel();
-        relayUrlBox.Width = 300; relayUrlBox.Margin = new Thickness(0, 0, 8, 6); relayUrlBox.Text = state.RelayUrl ?? "";
-        relayUrlBox.ToolTip = T("HTTPS-адрес совместимого Relay, например https://relay.example.com", "HTTPS address of a compatible Relay, e.g. https://relay.example.com");
+        var relayUrlField = new StackPanel { Margin = new Thickness(0, 0, 10, 8), HorizontalAlignment = HorizontalAlignment.Left };
+        relayUrlField.Children.Add(Ui.Text(T("HTTPS-адрес сервера", "Server HTTPS URL"), 11, "Brush.TextSecondary", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 4)));
+        relayUrlBox.Width = 320; relayUrlBox.HorizontalAlignment = HorizontalAlignment.Left; relayUrlBox.ToolTip = T("Полный HTTPS-адрес Relay, например https://relay.example.com:24443", "Full Relay HTTPS URL, e.g. https://relay.example.com:24443");
+        relayUrlBox.Tag = "https://relay.example.com:24443";
+        relayUrlBox.Text = state.RelayUrl ?? "";
         AutomationProperties.SetAutomationId(relayUrlBox, "SyncRelayUrl");
         relayUrlBox.LostFocus += (_, _) => { CommitRelayUrl(); Refresh(); };
-        relayUrlRow.Children.Add(relayUrlBox);
+        relayUrlField.Children.Add(relayUrlBox);
+        relayUrlField.Children.Add(Ui.Text(T("Пример: https://relay.example.com:24443", "Example: https://relay.example.com:24443"), 10.5, "Brush.TextMuted", margin: new Thickness(0, 3, 0, 0)));
+        relayPanel.Children.Add(relayUrlField);
+        var relayUrlRow = new WrapPanel();
         relayUrlRow.Children.Add(Ui.Button(T("Проверить доступность", "Check availability"), "Icon.NavGlobe", async () => await CheckServerAsync(), small: true));
         var openRelay = Ui.Button(T("Открыть админ-панель Relay", "Open Relay admin"), "Icon.NavServer", () =>
         {
@@ -91,36 +100,67 @@ internal sealed class SyncView : UserControl, IDisposable
         var autoRow = new WrapPanel();
         if (state.SyncTransportMode == "auto")
         {
-            var allowCloud = new CheckBox { Content = T("Разрешить в AUTO переход на официальный FluxShell Cloud при недоступности LAN", "Allow AUTO to fall back to official FluxShell Cloud when LAN is unavailable"), IsChecked = state.AllowCloudInAuto, Foreground = (Brush)FindResource("Brush.TextSecondary"), FontSize = 11.5, Margin = new Thickness(0, 0, 0, 6) };
+            var allowCloud = new CheckBox { Content = T("Разрешить в AUTO переход на официальный FluxShell Cloud при недоступности LAN", "Allow AUTO to fall back to official FluxShell Cloud when LAN is unavailable"), IsChecked = state.AllowCloudInAuto, Foreground = (Brush)FindResource("Brush.TextSecondary"), FontSize = 11.5, Margin = new Thickness(0, 4, 0, 6) };
             AutomationProperties.SetAutomationId(allowCloud, "SyncAllowCloudInAuto");
             allowCloud.Checked += (_, _) => { if (!state.AllowCloudInAuto) { state.AllowCloudInAuto = true; shell.SaveState(); } };
             allowCloud.Unchecked += (_, _) => { if (state.AllowCloudInAuto) { state.AllowCloudInAuto = false; shell.SaveState(); } };
             autoRow.Children.Add(allowCloud);
             relayPanel.Children.Add(autoRow);
         }
-        serverStatus.FontSize = 11.5; serverStatus.Foreground = (Brush)FindResource("Brush.Emerald"); serverStatus.TextWrapping = TextWrapping.Wrap; serverStatus.Margin = new Thickness(0, 0, 0, 6);
-        server.Children.Add(serverStatus);
-        server.Children.Add(Ui.Button(T("Как пользоваться синхронизацией", "How to use sync"), "Icon.NavBook", () => shell.OpenHelp("sync-manage"), small: true));
 
-        relayPanel.Children.Add(Ui.Text(T("Учётная запись Relay: логин · пароль или код MFA · код приглашения · код MFA (если включён)", "Relay account: username · password or MFA code · invite code · MFA code (if enabled)"), 10.5, "Brush.TextMuted", wrap: true, margin: new Thickness(0, 0, 0, 4)));
-        var authRow = new WrapPanel();
-        userBox.Width = 150; userBox.Margin = new Thickness(0, 0, 6, 6); userBox.ToolTip = T("Логин учётной записи Relay", "Relay account username"); AutomationProperties.SetAutomationId(userBox, "RelayUser");
+        // ----- Relay account: separate login / registration / compact account card -----
+        authHost.Margin = new Thickness(0, 8, 0, 0);
+        // Login panel
+        loginPanel.Children.Add(Ui.Text(T("Вход в учётную запись Relay", "Relay account sign-in"), 12, "Brush.Text", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 6)));
+        var loginRow = new WrapPanel();
+        userBox.Width = 170; userBox.ToolTip = T("Логин учётной записи Relay", "Relay account username"); AutomationProperties.SetAutomationId(userBox, "RelayUser");
         if (string.IsNullOrEmpty(userBox.Text)) userBox.Text = state.RelayUsername ?? "";
-        passBox.Width = 150; passBox.Margin = new Thickness(0, 0, 6, 6); AutomationProperties.SetAutomationId(passBox, "RelayPassword");
-        inviteBox.Width = 130; inviteBox.Margin = new Thickness(0, 0, 6, 6); inviteBox.ToolTip = T("Код приглашения (если регистрация по приглашениям)", "Invite code (if registration is invite-only)"); AutomationProperties.SetAutomationId(inviteBox, "RelayInvite");
-        mfaBox.Width = 96; mfaBox.Margin = new Thickness(0, 0, 6, 6); mfaBox.ToolTip = T("Код MFA (6 цифр), если включён", "MFA code (6 digits) if enabled"); AutomationProperties.SetAutomationId(mfaBox, "RelayMfa");
-        authRow.Children.Add(userBox); authRow.Children.Add(passBox); authRow.Children.Add(inviteBox); authRow.Children.Add(mfaBox);
-        authRow.Children.Add(Ui.Button(T("Войти", "Sign in"), "Icon.NavShield", async () => await RelayLoginAsync(), primary: true, small: true));
-        authRow.Children.Add(Ui.Button(T("Регистрация", "Register"), "Icon.NavPlus", async () => await RelayRegisterAsync(), small: true));
-        authRow.Children.Add(Ui.Button(T("Выйти", "Sign out"), "Icon.TabClose", async () => { await (rt?.RelaySignOutAsync() ?? Task.CompletedTask); passBox.Password = ""; mfaTicket = ""; directoryPanel.Children.Clear(); Refresh(); }, small: true));
-        authRow.Children.Add(Ui.Button(T("Устройства Relay", "Relay devices"), "Icon.NavGlobe", async () => await LoadDirectoryAsync(), small: true));
-        relayPanel.Children.Add(authRow);
+        loginRow.Children.Add(LabeledField(T("Логин", "Username"), userBox, T("Например: user", "e.g. user")));
+        loginRow.Children.Add(LabeledField(T("Пароль", "Password"), PasswordInput(passBox, passPlainBox), T("Символы скрыты, нажмите «Показать»", "Hidden, press Show to reveal")));
+        loginPanel.Children.Add(loginRow);
+        mfaBox.Width = 110; mfaBox.ToolTip = T("Код MFA (6 цифр)", "MFA code (6 digits)"); AutomationProperties.SetAutomationId(mfaBox, "RelayMfa");
+        mfaField.Children.Add(LabeledField(T("Код MFA", "MFA code"), mfaBox, T("6 цифр из приложения-аутентификатора", "6 digits from your authenticator app")));
+        mfaField.Visibility = Visibility.Collapsed;
+        loginPanel.Children.Add(mfaField);
+        var loginActions = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        loginActions.Children.Add(Ui.Button(T("Войти", "Sign in"), "Icon.NavShield", async () => await RelayLoginAsync(), primary: true, small: true));
+        var switchToRegister = Ui.Button(T("Регистрация", "Register"), "Icon.NavPlus", () => { authPanel = "register"; authStatus.Text = ""; Refresh(); }, small: true);
+        switchToRegister.Margin = new Thickness(8, 0, 0, 0); loginActions.Children.Add(switchToRegister);
+        loginPanel.Children.Add(loginActions);
+        // Registration panel
+        registerPanel.Children.Add(Ui.Text(T("Регистрация на Relay", "Relay registration"), 12, "Brush.Text", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 6)));
+        var regRow = new WrapPanel();
+        regUserBox.Width = 170; regUserBox.ToolTip = T("Логин для новой учётной записи", "Username for the new account"); AutomationProperties.SetAutomationId(regUserBox, "RelayRegUser");
+        regRow.Children.Add(LabeledField(T("Логин", "Username"), regUserBox, T("3–32 символа: буквы, цифры, _ . -", "3–32 chars: letters, digits, _ . -")));
+        regPassBox.Width = 160; regPassBox.ToolTip = T("Пароль (минимум 8 символов)", "Password (min 8 characters)"); AutomationProperties.SetAutomationId(regPassBox, "RelayRegPassword");
+        regRow.Children.Add(LabeledField(T("Пароль", "Password"), PasswordInput(regPassBox, regPassPlainBox), T("Минимум 8 символов", "At least 8 characters")));
+        inviteBox.Width = 160; inviteBox.ToolTip = T("Код приглашения (если регистрация по приглашениям)", "Invite code (if registration is invite-only)"); AutomationProperties.SetAutomationId(inviteBox, "RelayInvite");
+        regRow.Children.Add(LabeledField(T("Код приглашения", "Invite code"), inviteBox, T("Нужен только при закрытой регистрации", "Only needed with invite-only servers")));
+        registerPanel.Children.Add(regRow);
+        var regActions = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        regActions.Children.Add(Ui.Button(T("Зарегистрироваться", "Create account"), "Icon.NavPlus", async () => await RelayRegisterAsync(), primary: true, small: true));
+        var switchToLogin = Ui.Button(T("У меня есть аккаунт", "I already have an account"), "Icon.NavShield", () => { authPanel = "login"; authStatus.Text = ""; Refresh(); }, small: true);
+        switchToLogin.Margin = new Thickness(8, 0, 0, 0); regActions.Children.Add(switchToLogin);
+        registerPanel.Children.Add(regActions);
+        // Compact account card after sign-in
+        accountTitle.FontSize = 12.5; accountTitle.FontWeight = FontWeights.SemiBold; accountTitle.Foreground = (Brush)FindResource("Brush.Text");
+        accountMeta.FontSize = 11.5; accountMeta.Foreground = (Brush)FindResource("Brush.TextSecondary"); accountMeta.TextWrapping = TextWrapping.Wrap; accountMeta.Margin = new Thickness(0, 3, 0, 8);
+        var accountActions = new WrapPanel();
+        accountActions.Children.Add(Ui.Button(T("Устройства Relay", "Relay devices"), "Icon.NavGlobe", async () => await LoadDirectoryAsync(), small: true));
+        var signOutButton = Ui.Button(T("Выйти", "Sign out"), "Icon.TabClose", async () => { await (rt?.RelaySignOutAsync() ?? Task.CompletedTask); passBox.Password = ""; passPlainBox.Text = ""; regPassBox.Password = ""; regPassPlainBox.Text = ""; mfaTicket = ""; directoryPanel.Children.Clear(); authPanel = "login"; Refresh(); }, small: true);
+        signOutButton.Margin = new Thickness(8, 0, 0, 0); accountActions.Children.Add(signOutButton);
+        accountPanel.Children.Add(accountTitle); accountPanel.Children.Add(accountMeta); accountPanel.Children.Add(accountActions);
+        accountCard.Background = (Brush)FindResource("Brush.SurfaceAlt"); accountCard.BorderBrush = (Brush)FindResource("Brush.Border"); accountCard.BorderThickness = new Thickness(1); accountCard.CornerRadius = new CornerRadius(10); accountCard.Padding = new Thickness(12, 10, 12, 10); accountCard.Child = accountPanel; accountCard.Margin = new Thickness(0, 0, 0, 6);
+        authHost.Children.Add(loginPanel); authHost.Children.Add(registerPanel); authHost.Children.Add(accountCard);
+        relayPanel.Children.Add(authHost);
         authStatus.FontSize = 11.5; authStatus.Foreground = (Brush)FindResource("Brush.TextMuted"); authStatus.TextWrapping = TextWrapping.Wrap; authStatus.Margin = new Thickness(0, 0, 0, 4);
         relayPanel.Children.Add(authStatus);
         directoryPanel.Margin = new Thickness(0, 4, 0, 0);
         relayPanel.Children.Add(directoryPanel);
         server.Children.Add(relayPanel);
-        statsInfo.FontSize = 11; statsInfo.Foreground = (Brush)FindResource("Brush.TextSecondary"); statsInfo.TextWrapping = TextWrapping.Wrap; statsInfo.Margin = new Thickness(0, 6, 0, 0);
+        serverStatus.FontSize = 11.5; serverStatus.Foreground = (Brush)FindResource("Brush.Emerald"); serverStatus.TextWrapping = TextWrapping.Wrap; serverStatus.Margin = new Thickness(0, 8, 0, 6);
+        server.Children.Add(serverStatus);
+        server.Children.Add(Ui.Button(T("Как пользоваться синхронизацией", "How to use sync"), "Icon.NavBook", () => shell.OpenHelp("sync-manage"), small: true));
         server.Children.Add(statsInfo);
         root.Children.Add(Ui.Card(server, 16, new Thickness(0, 0, 0, 12)));
 
@@ -234,6 +274,44 @@ internal sealed class SyncView : UserControl, IDisposable
         parent.Children.Add(cb);
     }
 
+    StackPanel LabeledField(string label, FrameworkElement input, string hint = "")
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 12, 8), HorizontalAlignment = HorizontalAlignment.Left };
+        panel.Children.Add(Ui.Text(label, 11, "Brush.TextSecondary", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 4)));
+        panel.Children.Add(input);
+        if (!string.IsNullOrEmpty(hint)) panel.Children.Add(Ui.Text(hint, 10.5, "Brush.TextMuted", wrap: true, margin: new Thickness(0, 3, 0, 0)));
+        return panel;
+    }
+
+    FrameworkElement PasswordInput(PasswordBox secret, TextBox plain)
+    {
+        plain.Visibility = Visibility.Collapsed;
+        var grid = new Grid { Width = 170 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        secret.Margin = new Thickness(0); plain.Margin = new Thickness(0);
+        grid.Children.Add(secret); grid.Children.Add(plain);
+        var toggle = new Button { Content = T("Показать", "Show"), Style = (Style)FindResource("Button.Small"), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(8, 3, 8, 3), MinWidth = 0, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(toggle, 1);
+        toggle.Click += (_, _) =>
+        {
+            if (secret.Visibility == Visibility.Visible)
+            {
+                plain.Text = secret.Password; secret.Visibility = Visibility.Collapsed; plain.Visibility = Visibility.Visible;
+                toggle.Content = T("Скрыть", "Hide"); plain.Focus(); plain.CaretIndex = plain.Text.Length;
+            }
+            else
+            {
+                secret.Password = plain.Text; plain.Visibility = Visibility.Collapsed; secret.Visibility = Visibility.Visible;
+                toggle.Content = T("Показать", "Show"); secret.Focus();
+            }
+        };
+        grid.Children.Add(toggle);
+        return grid;
+    }
+
+    static string PasswordValue(PasswordBox secret, TextBox plain) => secret.Visibility == Visibility.Visible ? secret.Password : plain.Text;
+
     void Refresh()
     {
         var state = shell.State;
@@ -244,7 +322,7 @@ internal sealed class SyncView : UserControl, IDisposable
             if (modeCombo.SelectedIndex != modeIndex && modeIndex >= 0) modeCombo.SelectedIndex = modeIndex;
             if (!modeCombo.IsKeyboardFocusWithin) { relayUrlBox.Text = state.RelayUrl ?? ""; }
             intervalCombo.SelectedIndex = Math.Max(0, Array.IndexOf(intervals, state.SyncIntervalMinutes));
-            userBox.Text = state.RelayUsername ?? "";
+            if (!userBox.IsKeyboardFocusWithin && string.IsNullOrEmpty(userBox.Text)) userBox.Text = state.RelayUsername ?? "";
         }
         finally { building = false; }
 
@@ -257,17 +335,27 @@ internal sealed class SyncView : UserControl, IDisposable
         string officialText = string.IsNullOrEmpty(RelayApi.OfficialCloudUrl) ? T("не настроен в этой сборке", "not configured in this build") : RelayApi.OfficialCloudUrl;
         if (uiMode == "lan")
         {
-            serverStatus.Text = T("Режим LAN: прямое подключение по локальной сети. Relay, регистрация и вход не используются.", "LAN mode: direct local-network connection. Relay, registration and sign-in are not used.");
-            authStatus.Text = "";
+            serverStatus.Text = T("Режим LAN: прямое подключение без Relay и регистрации.", "LAN mode: direct connection without Relay or accounts.");
+            authStatus.Text = ""; loginPanel.Visibility = Visibility.Collapsed; registerPanel.Visibility = Visibility.Collapsed; accountPanel.Visibility = Visibility.Collapsed;
         }
         else
         {
-            serverStatus.Text = string.IsNullOrEmpty(url) ? T("Relay не настроен для выбранного режима", "Relay is not configured for the selected mode") : T("Relay: ", "Relay: ") + url;
-            authStatus.Text = (signedIn ? T($"Выполнен вход: {state.RelayUsername} · устройство Relay: {state.RelayDeviceId[..Math.Min(8, state.RelayDeviceId.Length)]}… · канал: {relayState}", $"Signed in: {state.RelayUsername} · Relay device: {state.RelayDeviceId[..Math.Min(8, state.RelayDeviceId.Length)]}… · channel: {relayState}")
-                    : T("Вход в учётную запись Relay не выполнен.", "Not signed in to a Relay account."))
-                + (official ? T("  ·  официальный FluxShell Cloud", "  ·  official FluxShell Cloud") : "") + T("  ·  Official cloud: ", "  ·  Official cloud: ") + officialText;
+            serverStatus.Text = string.IsNullOrEmpty(url) ? T("Укажите HTTPS-адрес сервера", "Enter the server HTTPS URL") : T("Сервер: ", "Server: ") + url;
+            bool showAccount = signedIn;
+            loginPanel.Visibility = !showAccount && authPanel == "login" ? Visibility.Visible : Visibility.Collapsed;
+            registerPanel.Visibility = !showAccount && authPanel == "register" ? Visibility.Visible : Visibility.Collapsed;
+            accountCard.Visibility = showAccount ? Visibility.Visible : Visibility.Collapsed;
+            accountPanel.Visibility = Visibility.Visible;
+            if (showAccount)
+            {
+                accountTitle.Text = T("Выполнен вход: ", "Signed in: ") + state.RelayUsername;
+                accountMeta.Text = T($"Устройство Relay: {state.RelayDeviceId[..Math.Min(8, state.RelayDeviceId.Length)]}…  ·  канал: {relayState}", $"Relay device: {state.RelayDeviceId[..Math.Min(8, state.RelayDeviceId.Length)]}…  ·  channel: {relayState}")
+                    + (official ? T("  ·  официальный FluxShell Cloud", "  ·  official FluxShell Cloud") : "") + T("  ·  Official cloud: ", "  ·  Official cloud: ") + officialText;
+            }
+            authStatus.Text = mfaTicket.Length > 0 ? T("Введите 6-значный код MFA и нажмите «Войти».", "Enter the 6-digit MFA code and press Sign in.") : authStatus.Text;
+            if (mfaTicket.Length == 0 && !string.IsNullOrEmpty(authStatus.Text) && authStatus.Text.StartsWith("Введите 6-значный")) authStatus.Text = "";
         }
-        if (mfaTicket.Length > 0) authStatus.Text = T("Введите 6-значный код MFA в поле и нажмите «Войти» ещё раз.", "Enter the 6-digit MFA code in the field and press Sign in again.");
+        mfaField.Visibility = mfaTicket.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var statsLines = new List<string> { T("Транспорт и статистика", "Transport and statistics") };
         foreach (var d in state.SyncDevices.Where(d => d.HasV2Keys))
@@ -366,10 +454,10 @@ internal sealed class SyncView : UserControl, IDisposable
         authStatus.Text = T("Вход…", "Signing in…");
         RelayLoginResult result;
         if (mfaTicket.Length > 0) { result = await rt.RelayLoginAsync(userBox.Text, "", mfaTicket, mfaBox.Text.Trim()); }
-        else { result = await rt.RelayLoginAsync(userBox.Text, passBox.Password); if (!result.MfaRequired) passBox.Password = ""; }
-        if (result.MfaRequired) { mfaTicket = result.Ticket; Refresh(); return; }
+        else { result = await rt.RelayLoginAsync(userBox.Text, PasswordValue(passBox, passPlainBox)); if (!result.MfaRequired) { passBox.Password = ""; passPlainBox.Text = ""; } }
+        if (result.MfaRequired) { mfaTicket = result.Ticket; authStatus.Text = T("Введите 6-значный код MFA и нажмите «Войти».", "Enter the 6-digit MFA code and press Sign in."); Refresh(); return; }
         mfaTicket = ""; mfaBox.Text = "";
-        if (result.Ok) { authStatus.Text = T("Вход выполнен, устройство зарегистрировано на Relay.", "Signed in, device registered on the Relay."); Refresh(); }
+        if (result.Ok) { authStatus.Text = T("Вход выполнен, устройство зарегистрировано на Relay.", "Signed in, device registered on the Relay."); authPanel = "login"; Refresh(); }
         else { authStatus.Text = T("Ошибка входа: ", "Sign-in error: ") + SyncText.Error(result.Error, russian); }
     }
 
@@ -377,10 +465,13 @@ internal sealed class SyncView : UserControl, IDisposable
     {
         if (rt is null) return;
         CommitRelayUrl();
-        if (passBox.Password.Length < 8) { authStatus.Text = T("Пароль должен быть не короче 8 символов", "Password must be at least 8 characters"); return; }
+        string regPass = PasswordValue(regPassBox, regPassPlainBox);
+        if (regPass.Length < 8) { authStatus.Text = T("Пароль должен быть не короче 8 символов", "Password must be at least 8 characters"); return; }
         authStatus.Text = T("Регистрация…", "Registering…");
-        var reg = await rt.RelayRegisterAsync(userBox.Text, passBox.Password, inviteBox.Text.Trim());
+        var reg = await rt.RelayRegisterAsync(regUserBox.Text.Trim(), regPass, inviteBox.Text.Trim());
         if (!reg.Ok) { authStatus.Text = T("Ошибка регистрации: ", "Registration error: ") + SyncText.Error(reg.Error, russian); return; }
+        userBox.Text = regUserBox.Text.Trim(); passBox.Password = regPass; if (passPlainBox.Visibility == Visibility.Visible) passPlainBox.Text = regPass; regPassBox.Password = ""; regPassPlainBox.Text = "";
+        authPanel = "login"; authStatus.Text = T("Аккаунт создан — войдите.", "Account created — sign in.");
         await RelayLoginAsync();
     }
 

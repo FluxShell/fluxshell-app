@@ -32,7 +32,7 @@ final class FluxSshKeyImport {
         EditText name=new EditText(a);
         name.setSingleLine(true);
         name.setHint("imported_key");
-        AlertDialog d=new AlertDialog.Builder(a, com.termux.R.style.FluxShell_Dialog).setTitle("Название импортируемого ключа").setView(name).setPositiveButton("Импортировать",null).setNegativeButton("Отмена",null).create();
+        AlertDialog d=new FluxDialog.Builder(a, com.termux.R.style.FluxShell_Dialog).setTitle("Название импортируемого ключа").setView(name).setPositiveButton("Импортировать",null).setNegativeButton("Отмена",null).create();
         d.show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String n=name.getText().toString().trim();

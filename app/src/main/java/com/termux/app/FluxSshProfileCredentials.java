@@ -140,7 +140,7 @@ final class FluxSshProfileCredentials {
         form.setOrientation(android.widget.LinearLayout.VERTICAL);
         FluxSftpUi.form(a,form);
         form.addView(FluxSftpUi.password(a,input));
-        AlertDialog d=new AlertDialog.Builder(a,com.termux.R.style.FluxShell_Dialog).setTitle(title).setMessage(endpoint(p,role)).setView(FluxSftpUi.scroll(a,form)).setPositiveButton(save,null).setNegativeButton(cancel,null).create();
+        AlertDialog d=new FluxDialog.Builder(a,com.termux.R.style.FluxShell_Dialog).setTitle(title).setMessage(endpoint(p,role)).setView(FluxSftpUi.scroll(a,form)).setPositiveButton(save,null).setNegativeButton(cancel,null).create();
         d.setOnDismissListener(v->{input.getText().clear();done.run();});
         d.show();
         FluxSftpUi.style(a,d);

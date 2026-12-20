@@ -88,7 +88,7 @@ internal sealed class MonitoringView : UserControl, IDisposable
         if (fixedProfile is not null) profileCombo.IsEnabled = false;
         profileCombo.SelectionChanged += (_, _) => { if (active && IsLoaded) RestartPolling(); };
 
-        var root = new Grid { Margin = new Thickness(22, 16, 24, 18) };
+        var root = new Grid { Margin = new Thickness(16, 14, 16, 18) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -174,7 +174,7 @@ internal sealed class MonitoringView : UserControl, IDisposable
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Focusable = false,
-            Content = Ui.Card(panel, 32, new Thickness(24, 20, 28, 20))
+            Content = Ui.Card(panel, 20, new Thickness(16, 12, 16, 12))
         };
     }
 

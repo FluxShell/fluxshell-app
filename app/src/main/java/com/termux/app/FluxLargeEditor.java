@@ -20,7 +20,7 @@ final class FluxLargeEditor {
  private String tr(String ru,String en){return java.util.Locale.getDefault().getLanguage().equals("ru")?ru:en;}
  private int dp(int n){return FluxSftpUi.dp(activity,n);}
  static FluxLargeEditor show(TermuxActivity a,String name,FluxPagedDraft draft,ExecutorService worker,SaveCopy save,Runnable close){return new FluxLargeEditor(a,name,draft,worker,save,close);}
- private FluxLargeEditor(TermuxActivity a,String n,FluxPagedDraft d,ExecutorService w,SaveCopy p,Runnable c){activity=a;name=n;draft=d;worker=w;publisher=p;onClosed=c;totalPages=d.pageCount();dialog=new Dialog(a,android.R.style.Theme_Material_NoActionBar);open();}
+ private FluxLargeEditor(TermuxActivity a,String n,FluxPagedDraft d,ExecutorService w,SaveCopy p,Runnable c){activity=a;name=n;draft=d;worker=w;publisher=p;onClosed=c;totalPages=d.pageCount();dialog=new FluxDialog(a,android.R.style.Theme_Material_NoActionBar);open();}
  private TextView action(LinearLayout row,String title,Runnable run){TextView v=FluxSftpUi.action(activity,title,()->{if(!busy&&!closed)run.run();});v.setTextSize(12);v.setPadding(dp(6),dp(8),dp(6),dp(8));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(v,lp);return v;}
  private void open(){
   dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);dialog.setCancelable(false);dialog.setOnKeyListener((d,key,event)->{if(key!=android.view.KeyEvent.KEYCODE_BACK)return false;if(event.getAction()==android.view.KeyEvent.ACTION_UP&&!event.isCanceled())confirmClose();return true;});LinearLayout root=new LinearLayout(activity);FluxSftpUi.form(activity,root);

@@ -1,7 +1,7 @@
 package com.termux.app;
 
 import android.annotation.SuppressLint;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -784,7 +784,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private void showKillSessionDialog(TerminalSession session) {
         if (session == null) return;
 
-        final AlertDialog.Builder b = new AlertDialog.Builder(this);
+        final FluxDialog.Builder b = new FluxDialog.Builder(this);
         b.setIcon(android.R.drawable.ic_dialog_alert);
         b.setMessage(R.string.title_confirm_kill_process);
         b.setPositiveButton(android.R.string.yes, (dialog, id) -> {
@@ -813,7 +813,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         } catch (ActivityNotFoundException | IllegalArgumentException e) {
             // The startActivity() call is not documented to throw IllegalArgumentException.
             // However, crash reporting shows that it sometimes does, so catch it here.
-            new AlertDialog.Builder(this).setMessage(getString(R.string.error_styling_not_installed))
+            new FluxDialog.Builder(this).setMessage(getString(R.string.error_styling_not_installed))
                 .setPositiveButton(R.string.action_styling_install,
                     (dialog, which) -> ActivityUtils.startActivity(this, new Intent(Intent.ACTION_VIEW, Uri.parse(TermuxConstants.TERMUX_STYLING_FDROID_PACKAGE_URL))))
                 .setNegativeButton(android.R.string.cancel, null).show();
@@ -956,7 +956,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         boolean enabled = service != null && service.isConnectionGuardEnabled();
         button.setEnabled(service != null);
         button.setSelected(enabled);
-        button.setColorFilter(enabled ? 0xFF34D399 : 0xFF94A3B8);
+        button.setColorFilter(enabled ? 0xFF34D399 : 0xFF98A6A1);
         button.setAlpha(service == null ? 0.5f : 1f);
         String description = service == null ? "Connection Guard unavailable" : enabled ? "Disable Connection Guard: " + service.getConnectionGuardStatus() : "Enable Connection Guard";
         if (!android.text.TextUtils.equals(button.getContentDescription(), description)) button.setContentDescription(description);
@@ -973,7 +973,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private void fluxCloseSession(TerminalSession session){
         if(mTermuxService==null||mTermuxTerminalSessionActivityClient==null||mTermuxService.getTermuxSessionForTerminalSession(session)==null)return;
         if(!session.isRunning()){mTermuxTerminalSessionActivityClient.removeFinishedSession(session);return;}
-        new androidx.appcompat.app.AlertDialog.Builder(this,R.style.FluxShell_Dialog)
+        new FluxDialog.Builder(this,R.style.FluxShell_Dialog)
             .setTitle(fluxTr("Закрыть сессию?","Close session?"))
             .setMessage(fluxTr("Работающая программа или SSH-подключение будет завершено.","The running program or SSH connection will end."))
             .setNegativeButton(android.R.string.cancel,null)
@@ -1073,9 +1073,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             item.addView(label,new android.widget.LinearLayout.LayoutParams(-2,-1));
             label.setOnClickListener(v->{if(mTermuxService!=null&&mTermuxTerminalSessionActivityClient!=null&&mTermuxService.getTermuxSessionForTerminalSession(session)!=null)mTermuxTerminalSessionActivityClient.setCurrentSession(session);});
             android.widget.ImageButton close=new android.widget.ImageButton(this);
-            close.setImageResource(R.drawable.ic_flux_tab_close);close.setColorFilter(active?0xFF34D399:0xFF94A3B8);close.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+            close.setImageResource(R.drawable.ic_flux_tab_close);close.setColorFilter(active?0xFF34D399:0xFF98A6A1);close.setScaleType(android.widget.ImageView.ScaleType.CENTER);
             close.setContentDescription(fluxTr("Закрыть: ","Close: ")+labels.get(i));
-            close.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x2634D399),null,new android.graphics.drawable.ColorDrawable(0xFFFFFFFF)));
+            close.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3334D9A0),null,new android.graphics.drawable.ColorDrawable(0xFFFFFFFF)));
             close.setOnClickListener(v->fluxCloseSession(session));
             item.addView(close,new android.widget.LinearLayout.LayoutParams(Math.round(48*density),-1));
             android.widget.LinearLayout.LayoutParams lp=new android.widget.LinearLayout.LayoutParams(-2,-1);lp.setMargins(Math.round(3*density),0,Math.round(3*density),0);tabs.addView(item,lp);

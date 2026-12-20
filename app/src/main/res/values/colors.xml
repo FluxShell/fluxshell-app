@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="flux_background">#101418</color>
+    <color name="flux_background">#0A0D0F</color>
     <color name="flux_terminal">#090D10</color>
-    <color name="flux_surface">#20262C</color>
-    <color name="flux_accent">#34D399</color>
-    <color name="flux_text">#E2E8F0</color>
-    <color name="flux_muted">#94A3B8</color>
+    <color name="flux_surface">#14191C</color>
+    <color name="flux_accent">#34D9A0</color>
+    <color name="flux_text">#E9F0ED</color>
+    <color name="flux_muted">#98A6A1</color>
     <color name="flux_active">#164E3B</color>
 </resources>

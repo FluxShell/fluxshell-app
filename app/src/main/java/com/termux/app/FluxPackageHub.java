@@ -18,7 +18,7 @@ final class FluxPackageHub {
     private static void summary(TermuxActivity a){
         if(a.isFinishing()||a.isDestroyed())return;
         Context context=a.getApplicationContext();
-        AlertDialog d=new AlertDialog.Builder(a,com.termux.R.style.FluxShell_Dialog).setTitle(tr("Статистика пакетов","Package statistics")).setMessage(tr("Чтение локального каталога…","Reading local catalog…")).setPositiveButton(android.R.string.ok,null).create();
+        AlertDialog d=new FluxDialog.Builder(a,com.termux.R.style.FluxShell_Dialog).setTitle(tr("Статистика пакетов","Package statistics")).setMessage(tr("Чтение локального каталога…","Reading local catalog…")).setPositiveButton(android.R.string.ok,null).create();
         Thread worker=new Thread(()->{
             try{
                 int available=FluxPackageBackend.loadCatalog(context).size();

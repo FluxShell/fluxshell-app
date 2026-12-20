@@ -19,7 +19,7 @@ final class FluxSettingsCenter {
  private final ArrayList<Group> groups=new ArrayList<>();
  private static final class Entry{final View view;final String query;Entry(View v,String q){view=v;query=q.toLowerCase(Locale.ROOT);}}
  private static final class Group{final LinearLayout root,card;final String title;final ArrayList<Entry> entries=new ArrayList<>();Group(LinearLayout r,LinearLayout c,String t){root=r;card=c;title=t.toLowerCase(Locale.ROOT);}}
- private FluxSettingsCenter(TermuxActivity a){this.a=a;dark=(a.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_NO;p=FluxDesignTokens.palette(dark);dialog=new Dialog(a);}
+ private FluxSettingsCenter(TermuxActivity a){this.a=a;dark=(a.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_NO;p=FluxDesignTokens.palette(dark);dialog=new FluxDialog(a);}
  static void show(TermuxActivity a){if(!a.isFinishing()&&!a.isDestroyed())new FluxSettingsCenter(a).open();}
  private String tr(String ru,String en){return Locale.getDefault().getLanguage().equals("ru")?ru:en;}
  private int dp(int n){return Math.round(n*a.getResources().getDisplayMetrics().density);}

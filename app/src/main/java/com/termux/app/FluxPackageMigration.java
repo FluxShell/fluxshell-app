@@ -72,7 +72,7 @@ final class FluxPackageMigration {
         AlertDialog current=dialog.get();
         if(current!=null && current.isShowing())return;
         FluxUi ui=new FluxUi(activity);android.widget.ScrollView content=new android.widget.ScrollView(activity);android.widget.LinearLayout body=ui.column();body.setPadding(ui.dp(20),ui.dp(16),ui.dp(20),ui.dp(16));body.setBackgroundColor(ui.p.background);android.widget.LinearLayout card=ui.card(body);android.widget.ImageView icon=new android.widget.ImageView(activity);icon.setImageResource(R.drawable.ic_flux_nav_package);icon.setColorFilter(ui.p.primary);icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);card.addView(icon,new android.widget.LinearLayout.LayoutParams(ui.dp(36),ui.dp(36)));android.widget.TextView heading=ui.text("termux-tools",22,ui.p.text);heading.setPadding(0,ui.dp(12),0,ui.dp(10));card.addView(heading);android.widget.TextView description=ui.text(tr("Для нового механизма SSH необходимо обновить termux-tools. Ключи, профили и пользовательские файлы не удаляются. Интернет не требуется. Перед обновлением завершите другие операции APT и dpkg.","The new SSH engine requires a termux-tools update. Keys, profiles and user files are not removed. No internet is required. Finish other APT and dpkg operations first."),14,ui.p.text);description.setLineSpacing(ui.dp(3),1f);card.addView(description);content.addView(body);
-        AlertDialog update=new AlertDialog.Builder(activity,R.style.FluxShell_Dialog)
+        AlertDialog update=new FluxDialog.Builder(activity,R.style.FluxShell_Dialog)
             .setTitle(tr("Обновление компонентов FluxShell","FluxShell component update"))
             .setView(content)
             .setNegativeButton(tr("Позже","Later"),null)

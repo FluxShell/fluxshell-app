@@ -459,7 +459,7 @@ final class FluxSyncUi {
             BitMatrix matrix = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints);
             int width = matrix.getWidth(), height = matrix.getHeight();
             int[] pixels = new int[width * height];
-            int dark = 0xFF0B1018, light = 0xFFFFFFFF;
+            int dark = 0xFF0A0D0F, light = 0xFFFFFFFF;
             for (int y = 0; y < height; y++) {
                 int offset = y * width;
                 for (int x = 0; x < width; x++) pixels[offset + x] = matrix.get(x, y) ? dark : light;

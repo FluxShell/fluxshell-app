@@ -27,7 +27,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Padding="22,18,14,14" MouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
+            <Border Grid.Row="0" Padding="18,14,12,12" MouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -52,7 +52,7 @@
             </Border>
 
             <ScrollViewer x:Name="FormScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <StackPanel Margin="22,0,22,12">
+                <StackPanel Margin="18,0,18,10">
                     <Grid x:Name="BasicGrid">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -128,14 +128,30 @@
 
                     <StackPanel x:Name="PassphrasePanel" Margin="0,12,0,0" Visibility="Collapsed">
                         <TextBlock x:Name="PassphraseLabel" Style="{StaticResource Label}" />
-                        <PasswordBox x:Name="PassphraseBox" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <PasswordBox x:Name="PassphraseBox" Grid.Column="0" />
+                            <TextBox x:Name="PassphrasePlainBox" Grid.Column="0" Style="{StaticResource Input.Text}" Visibility="Collapsed" />
+                            <Button x:Name="PassphraseShowButton" Grid.Column="1" Style="{StaticResource Button.Small}" Margin="6,0,0,0" MinWidth="74" Click="PassphraseShow_Click" />
+                        </Grid>
                         <CheckBox x:Name="PassphraseRememberCheck" Margin="0,9,0,0" Content="" />
                         <TextBlock x:Name="PassphraseHint" Style="{StaticResource Hint}" Margin="2,6,0,0" />
                     </StackPanel>
 
                     <StackPanel x:Name="PasswordPanel" Margin="0,12,0,0" Visibility="Collapsed">
                         <TextBlock x:Name="PasswordLabel" Style="{StaticResource Label}" />
-                        <PasswordBox x:Name="PasswordBox" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <PasswordBox x:Name="PasswordBox" Grid.Column="0" />
+                            <TextBox x:Name="PasswordPlainBox" Grid.Column="0" Style="{StaticResource Input.Text}" Visibility="Collapsed" />
+                            <Button x:Name="PasswordShowButton" Grid.Column="1" Style="{StaticResource Button.Small}" Margin="6,0,0,0" MinWidth="74" Click="PasswordShow_Click" />
+                        </Grid>
                         <CheckBox x:Name="PasswordRememberCheck" Margin="0,9,0,0" Content="" />
                         <TextBlock x:Name="PasswordHint" Style="{StaticResource Hint}" Margin="2,6,0,0" />
                     </StackPanel>
@@ -185,10 +201,10 @@
             </ScrollViewer>
             <StackPanel Grid.Row="2">
                 <Border x:Name="ErrorBox" Background="{StaticResource Brush.DangerSoft}" BorderBrush="{StaticResource Brush.DangerBorder}"
-                        BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="22,0,22,0" Visibility="Collapsed">
+                        BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="18,0,18,0" Visibility="Collapsed">
                     <TextBlock x:Name="ErrorText" Foreground="#FCA5A5" FontSize="11.5" TextWrapping="Wrap" />
                 </Border>
-                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="22,12,22,22">
+                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="18,10,18,16">
                     <Button x:Name="CancelButton" Style="{StaticResource Button.Secondary}" Margin="0,0,8,0" IsCancel="True" Click="Cancel_Click" />
                     <Button x:Name="SaveButton" Style="{StaticResource Button.Primary}" IsDefault="True" Click="Save_Click" />
                 </WrapPanel>

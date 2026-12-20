@@ -60,7 +60,7 @@ public final class FluxSyncScanActivity extends Activity implements SurfaceHolde
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0B1018);
+        root.setBackgroundColor(0xFF0A0D0F);
         surfaceView = new SurfaceView(this);
         surfaceHolder = surfaceView.getHolder();
         surfaceHolder.addCallback(this);
@@ -72,7 +72,7 @@ public final class FluxSyncScanActivity extends Activity implements SurfaceHolde
         TextView close = new TextView(this);
         close.setText("‹");
         close.setTextSize(30);
-        close.setTextColor(0xFFF1F5F9);
+        close.setTextColor(0xFFE9F0ED);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription(tr("Закрыть","Close"));
         close.setOnClickListener(v -> cancel());
@@ -80,7 +80,7 @@ public final class FluxSyncScanActivity extends Activity implements SurfaceHolde
         TextView title = new TextView(this);
         title.setText(tr("Сканирование QR-кода","Scan QR code"));
         title.setTextSize(19);
-        title.setTextColor(0xFFF1F5F9);
+        title.setTextColor(0xFFE9F0ED);
         title.setPadding(dp(8), 0, 0, 0);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));

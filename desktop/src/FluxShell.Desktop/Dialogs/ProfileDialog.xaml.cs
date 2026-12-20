@@ -56,6 +56,10 @@ public partial class ProfileDialog : Window
         PassphraseLabel.Text = T("Парольная фраза ключа", "Key passphrase");
         PasswordRememberCheck.Content = T("Запомнить пароль", "Remember password");
         PassphraseRememberCheck.Content = T("Запомнить парольную фразу", "Remember passphrase");
+        PasswordShowButton.Content = T("Показать", "Show");
+        PassphraseShowButton.Content = T("Показать", "Show");
+        PasswordShowButton.ToolTip = T("Показать или скрыть пароль SSH-сервера", "Show or hide the SSH server password");
+        PassphraseShowButton.ToolTip = T("Показать или скрыть парольную фразу ключа", "Show or hide the key passphrase");
         SavedKeyHint.Text = T(
             "Можно выбрать ключ из центра SSH или указать внешний файл. Поддерживаются защищённые и незащищённые ключи OpenSSH.",
             "Choose a key from the SSH center or an external file. Protected and unprotected OpenSSH keys are supported.");
@@ -212,6 +216,33 @@ public partial class ProfileDialog : Window
             TmuxBox.Text = Profile.DefaultTmuxSession(NameBox.Text.Trim());
     }
 
+    static string SecretValue(PasswordBox secret, TextBox plain) => secret.Visibility == Visibility.Visible ? secret.Password : plain.Text;
+
+    void ToggleSecret(PasswordBox secret, TextBox plain, Button toggle)
+    {
+        if (secret.Visibility == Visibility.Visible)
+        {
+            plain.Text = secret.Password;
+            secret.Visibility = Visibility.Collapsed;
+            plain.Visibility = Visibility.Visible;
+            toggle.Content = T("Скрыть", "Hide");
+            plain.Focus();
+            plain.CaretIndex = plain.Text.Length;
+        }
+        else
+        {
+            secret.Password = plain.Text;
+            plain.Visibility = Visibility.Collapsed;
+            secret.Visibility = Visibility.Visible;
+            toggle.Content = T("Показать", "Show");
+            secret.Focus();
+        }
+    }
+
+    void PasswordShow_Click(object sender, RoutedEventArgs e) => ToggleSecret(PasswordBox, PasswordPlainBox, PasswordShowButton);
+
+    void PassphraseShow_Click(object sender, RoutedEventArgs e) => ToggleSecret(PassphraseBox, PassphrasePlainBox, PassphraseShowButton);
+
     void ShowError(string message)
     {
         ErrorText.Text = message;
@@ -293,7 +324,7 @@ public partial class ProfileDialog : Window
             string? transientPassword = null;
             if (authMode == "password")
             {
-                string entered = PasswordBox.Password;
+                string entered = SecretValue(PasswordBox, PasswordPlainBox);
                 bool remember = PasswordRememberCheck.IsChecked == true;
                 if (entered.Length > 0)
                 {
@@ -309,7 +340,7 @@ public partial class ProfileDialog : Window
             string? transientPassphrase = null;
             if (authMode == "key")
             {
-                string entered = PassphraseBox.Password;
+                string entered = SecretValue(PassphraseBox, PassphrasePlainBox);
                 bool remember = PassphraseRememberCheck.IsChecked == true;
                 if (entered.Length > 0)
                 {

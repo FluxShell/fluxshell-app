@@ -49,7 +49,7 @@ internal static class Ui
         return separator;
     }
 
-    internal static Border Card(UIElement? child = null, double padding = 18, Thickness? margin = null) => new()
+    internal static Border Card(UIElement? child = null, double padding = 16, Thickness? margin = null) => new()
     {
         Style = (Style)Application.Current.FindResource("Card"),
         Padding = new Thickness(padding),
@@ -102,7 +102,8 @@ internal static class Ui
         var button = new Button
         {
             Content = panel,
-            Style = (Style)Application.Current.FindResource(primary ? "Button.Primary" : small ? "Button.Small" : "Button.Secondary")
+            Style = (Style)Application.Current.FindResource(primary ? "Button.Primary" : small ? "Button.Small" : "Button.Secondary"),
+            HorizontalAlignment = HorizontalAlignment.Left
         };
         button.Click += (_, _) => click();
         return button;
@@ -114,6 +115,7 @@ internal static class Ui
         {
             Style = (Style)Application.Current.FindResource(danger ? "Button.IconDanger" : small ? "Button.IconSmall" : "Button.Icon"),
             ToolTip = tooltip,
+            HorizontalAlignment = HorizontalAlignment.Left,
             Content = new FluxIcon
             {
                 Data = Geometry(iconKey),
@@ -153,6 +155,32 @@ internal static class Ui
         var box = new TextBox { Style = (Style)Application.Current.FindResource("Input.Text"), Tag = placeholder };
         if (minWidth > 0) box.MinWidth = minWidth;
         return box;
+    }
+
+    internal static StackPanel Field(string label, FrameworkElement input, string? hint = null, double width = 0)
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 10, 8) };
+        panel.Children.Add(Text(label, 11, "Brush.TextSecondary", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 4)));
+        if (width > 0) input.Width = width;
+        panel.Children.Add(input);
+        if (!string.IsNullOrWhiteSpace(hint)) panel.Children.Add(Text(hint, 10.5, "Brush.TextMuted", wrap: true, margin: new Thickness(0, 3, 0, 0)));
+        return panel;
+    }
+
+    internal static StackPanel SectionHeader(string title, string subtitle, Thickness? margin = null)
+    {
+        var panel = new StackPanel { Margin = margin ?? new Thickness(2, 0, 2, 8) };
+        panel.Children.Add(Text(title, 14, "Brush.Text", FontWeights.SemiBold, wrap: true));
+        if (!string.IsNullOrWhiteSpace(subtitle)) panel.Children.Add(Text(subtitle, 11, "Brush.TextMuted", wrap: true, margin: new Thickness(0, 2, 0, 0)));
+        return panel;
+    }
+
+    internal static StackPanel ToggleRow(string title, string subtitle, CheckBox toggle)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(Text(title, 12.5, "Brush.Text", FontWeights.SemiBold, wrap: true));
+        if (!string.IsNullOrWhiteSpace(subtitle)) panel.Children.Add(Text(subtitle, 10.5, "Brush.TextMuted", wrap: true, margin: new Thickness(0, 2, 0, 0)));
+        return panel;
     }
 
     internal static ComboBox Combo(IEnumerable<string> items, int selected = 0, double minWidth = 0)

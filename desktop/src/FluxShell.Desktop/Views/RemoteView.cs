@@ -24,7 +24,7 @@ internal sealed class RemoteView : UserControl, IDisposable
         Foreground = (Brush)FindResource("Brush.Text");
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
-        var root = new StackPanel { Margin = new Thickness(22, 16, 24, 24) };
+        var root = new StackPanel { Margin = new Thickness(16, 14, 16, 18) };
         root.Children.Add(Ui.Card(hostPanel, 16, new Thickness(0, 0, 0, 12)));
         root.Children.Add(Ui.Card(devicesPanel, 16, new Thickness(0, 0, 0, 12)));
         root.Children.Add(Ui.Card(historyPanel, 16, new Thickness(0, 0, 0, 12)));

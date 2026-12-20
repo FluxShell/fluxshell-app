@@ -56,22 +56,22 @@ public final class FluxSshStatus {
         }catch(Exception e){return "";}
     }
     public static int tabColor(TerminalSession session){
-        if(session==null)return 0xFF94A3B8;
+        if(session==null)return 0xFF98A6A1;
         Binding binding=IDS.get(session);
-        if(binding==null)return 0xFF94A3B8;
+        if(binding==null)return 0xFF98A6A1;
         String status=read(binding.id);
         if(status.equals("exhausted")||status.startsWith("failed "))return 0xFFF87171;
         if(!session.isRunning())return 0xFF64748B;
         if(status.equals("connected"))return 0xFF34D399;
         if(status.startsWith("retry_wait ")||status.startsWith("retry_connect "))return 0xFFFBBF24;
         if(status.equals("connecting"))return 0xFF60A5FA;
-        return 0xFF94A3B8;
+        return 0xFF98A6A1;
     }
     public static void render(TextView view,TerminalSession session){
         Binding binding=session==null?null:IDS.get(session);
         String id=binding==null?null:binding.id;
         if(id==null){view.setVisibility(View.GONE);return;}
-        String status=read(id), label=tr("Ожидание статуса SSH","Waiting for SSH status"); int color=0xFF94A3B8;
+        String status=read(id), label=tr("Ожидание статуса SSH","Waiting for SSH status"); int color=0xFF98A6A1;
         if(status.equals("exhausted")){label=tr("Попытки переподключения исчерпаны","Reconnect limit reached");color=0xFFF87171;}
         else if(status.matches("failed [0-9]{1,3}")){label=tr("Ошибка SSH","SSH error");color=0xFFF87171;}
         else if(status.equals("interrupted")){label=tr("Подключение прервано","Connection interrupted");}

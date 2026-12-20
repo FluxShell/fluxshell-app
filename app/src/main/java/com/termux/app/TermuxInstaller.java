@@ -1,7 +1,10 @@
 package com.termux.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import androidx.appcompat.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.Context;
 import android.os.Build;
@@ -114,7 +117,13 @@ final class TermuxInstaller {
             Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" does not exist but another file exists at its destination.");
         }
 
-        final ProgressDialog progress = ProgressDialog.show(activity, null, activity.getString(R.string.bootstrap_installer_body), true, false);
+        final FluxDialog progress = new FluxDialog(activity);
+        LinearLayout progressBox = FluxDialog.form(activity);
+        ProgressBar progressBar = new ProgressBar(activity); progressBar.setIndeterminate(true);
+        progressBox.addView(progressBar, new LinearLayout.LayoutParams(FluxDialog.dp(activity, 36), FluxDialog.dp(activity, 36)));
+        TextView progressText = new TextView(activity); progressText.setText(activity.getString(R.string.bootstrap_installer_body)); progressText.setTextSize(14); progressText.setPadding(0, FluxDialog.dp(activity, 12), 0, 0);
+        progressBox.addView(progressText);
+        progress.setContentView(progressBox); progress.setCancelable(false); progress.show();
         new Thread() {
             @Override
             public void run() {
@@ -247,7 +256,7 @@ final class TermuxInstaller {
 
         activity.runOnUiThread(() -> {
             try {
-                new AlertDialog.Builder(activity).setTitle(R.string.bootstrap_error_title).setMessage(R.string.bootstrap_error_body)
+                new FluxDialog.Builder(activity).setTitle(R.string.bootstrap_error_title).setMessage(R.string.bootstrap_error_body)
                     .setNegativeButton(R.string.bootstrap_error_abort, (dialog, which) -> {
                         dialog.dismiss();
                         activity.finish();

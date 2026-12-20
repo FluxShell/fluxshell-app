@@ -1,6 +1,6 @@
 package com.termux.app;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,7 +30,9 @@ final class FluxSyncV2Ui {
     private final FluxUi.Screen screen;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final LinearLayout body;
-    private EditText hostField, portField, codeField, fpField, relayField, userField, passField, inviteField;
+    private EditText hostField, portField, codeField, fpField, relayField, userField, passField, inviteField, regUserField, regPassField, relayMfaField;
+    private boolean relayRegisterMode, relayPassVisible, relayRegPassVisible;
+    private String relayNextUser = "";
     private String status = "";
     private boolean statusError, building;
     private boolean addingDevice;
@@ -61,8 +63,6 @@ final class FluxSyncV2Ui {
     static void show(final TermuxActivity a) {
         final FluxSyncV2Ui[] holder = new FluxSyncV2Ui[1];
         holder[0] = new FluxSyncV2Ui(a);
-        holder[0].screen.action("Sync 2.0", true, () -> { });
-        // Replace the default screen content with our interactive view after show() creates the dialog.
         holder[0].render();
         holder[0].screen.show();
         try { holder[0].lastPendingSignature = FluxSyncV2.pendingPairings(a).toString(); } catch (Throwable ignored) {}
@@ -127,24 +127,87 @@ final class FluxSyncV2Ui {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.topMargin = ui.dp(6);
         parent.addView(v, lp); return v;
     }
-    private EditText field(LinearLayout parent, String hint, String value, int inputType) {
+    private TextView formLabel(LinearLayout parent, String text) {
+        TextView v = new TextView(activity); v.setText(text); v.setTextSize(12); v.setTextColor(ui.p.muted); v.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = ui.dp(8); lp.bottomMargin = ui.dp(3); lp.leftMargin = ui.dp(2);
+        parent.addView(v, lp); return v;
+    }
+    private EditText input(LinearLayout parent, String hint, String value, int inputType) {
         EditText e = new EditText(activity); e.setHint(hint); e.setText(value == null ? "" : value); e.setTextSize(14); e.setTextColor(ui.p.text); e.setHintTextColor(ui.p.muted);
         e.setInputType(inputType); e.setSingleLine(true);
-        parent.addView(e, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(ui.p.elevated); bg.setCornerRadius(ui.dp(12)); bg.setStroke(ui.dp(1), ui.p.border);
+        e.setBackground(bg); e.setPadding(ui.dp(12), 0, ui.dp(12), 0); e.setMinHeight(ui.dp(48)); e.setMinimumHeight(ui.dp(48));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(48));
+        parent.addView(e, lp);
         return e;
     }
+    private EditText labeledField(LinearLayout parent, String labelText, String hint, String example, String value, int inputType) {
+        formLabel(parent, labelText);
+        EditText e = input(parent, hint, value, inputType);
+        if (example != null && !example.isEmpty()) {
+            TextView ex = new TextView(activity); ex.setText(example); ex.setTextSize(11); ex.setTextColor(ui.p.muted);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = ui.dp(3); lp.bottomMargin = ui.dp(2); lp.leftMargin = ui.dp(2);
+            parent.addView(ex, lp);
+        }
+        return e;
+    }
+    private void applyPasswordMask(EditText field, boolean visible) {
+        if (field == null) return;
+        int start = field.getSelectionStart(), end = field.getSelectionEnd();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | (visible ? InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_PASSWORD));
+        field.setSingleLine(true);
+        if (start >= 0 && end >= 0) try { field.setSelection(Math.min(start, field.length()), Math.min(end, field.length())); } catch (Exception ignored) {}
+    }
+    private EditText passwordField(LinearLayout parent, String labelText, String hint, String example, String value, boolean[] visibleState, Runnable onToggle) {
+        formLabel(parent, labelText);
+        LinearLayout row = new LinearLayout(activity); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        parent.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        EditText e = new EditText(activity); e.setHint(hint); e.setText(value == null ? "" : value); e.setTextSize(14); e.setTextColor(ui.p.text); e.setHintTextColor(ui.p.muted); e.setSingleLine(true);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(ui.p.elevated); bg.setCornerRadius(ui.dp(12)); bg.setStroke(ui.dp(1), ui.p.border);
+        e.setBackground(bg); e.setPadding(ui.dp(12), 0, ui.dp(12), 0); e.setMinHeight(ui.dp(48)); e.setMinimumHeight(ui.dp(48));
+        row.addView(e, new LinearLayout.LayoutParams(0, ui.dp(48), 1f));
+        applyPasswordMask(e, visibleState[0]);
+        TextView toggle = button(row, visibleState[0] ? tr("Скрыть", "Hide") : tr("Показать", "Show"), false, () -> {
+            visibleState[0] = !visibleState[0]; applyPasswordMask(e, visibleState[0]); onToggle.run();
+            // The toggle label is refreshed on the next render; mutate directly for instant feedback.
+            for (int i = 0; i < ((ViewGroup) e.getParent()).getChildCount(); i++) {
+                View child = ((ViewGroup) e.getParent()).getChildAt(i);
+                if (child instanceof TextView && child != e) ((TextView) child).setText(visibleState[0] ? tr("Скрыть", "Hide") : tr("Показать", "Show"));
+            }
+        });
+        if (example != null && !example.isEmpty()) {
+            TextView ex = new TextView(activity); ex.setText(example); ex.setTextSize(11); ex.setTextColor(ui.p.muted);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = ui.dp(3); lp.bottomMargin = ui.dp(2); lp.leftMargin = ui.dp(2);
+            parent.addView(ex, lp);
+        }
+        return e;
+    }
+    private EditText field(LinearLayout parent, String hint, String value, int inputType) { return labeledField(parent, hint, hint, "", value, inputType); }
     private LinearLayout row(LinearLayout parent) {
-        LinearLayout r = new LinearLayout(activity); r.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout r = new FluxFlowLayout(activity);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.topMargin = ui.dp(8);
         parent.addView(r, lp); return r;
     }
+    private LinearLayout box(LinearLayout parent) {
+        LinearLayout b = new LinearLayout(activity); b.setOrientation(LinearLayout.VERTICAL); b.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(); bg.setColor(ui.p.elevated); bg.setCornerRadius(ui.dp(12)); bg.setStroke(ui.dp(1), ui.p.border); b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.topMargin = ui.dp(8);
+        parent.addView(b, lp); return b;
+    }
     private TextView button(LinearLayout parent, String text, boolean primary, Runnable click) {
         TextView b = new TextView(activity); b.setText(text); b.setTextSize(13); b.setTypeface(Typeface.DEFAULT_BOLD); b.setGravity(android.view.Gravity.CENTER);
-        b.setTextColor(primary ? 0xFF05130D : ui.p.text); b.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); b.setClickable(true); b.setFocusable(true);
+        b.setTextColor(primary ? ui.p.onPrimary : ui.p.text); b.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8)); b.setClickable(true); b.setFocusable(true);
+        b.setMinHeight(ui.dp(48)); b.setMinimumHeight(ui.dp(48));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(); bg.setCornerRadius(ui.dp(10));
-        bg.setColor(primary ? ui.p.primary : ui.p.elevated); if (!primary) bg.setStroke(ui.dp(1), ui.p.border); b.setBackground(bg);
+        bg.setColor(primary ? ui.p.primary : ui.p.elevated); if (!primary) bg.setStroke(ui.dp(1), ui.p.border);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ui.dark ? 0x3334D9A0 : 0x33166A4E), bg, null));
         b.setOnClickListener(v -> click.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.rightMargin = ui.dp(8); lp.topMargin = ui.dp(4);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.rightMargin = ui.dp(8); lp.topMargin = ui.dp(4); lp.bottomMargin = ui.dp(2);
         parent.addView(b, lp); return b;
     }
     private SwitchCompat switchRow(LinearLayout parent, String text, boolean checked, java.util.function.Consumer<Boolean> onChange) {
@@ -220,7 +283,7 @@ final class FluxSyncV2Ui {
         boolean secretsOn = st.optBoolean("secretsOptIn", false);
         switchRow(cats, tr("Пароли SSH (отдельное согласие)", "SSH passwords (separate consent)"), secretsOn, on -> {
             if (on) {
-                new AlertDialog.Builder(activity).setTitle(tr("Синхронизация паролей", "Password sync"))
+                new FluxDialog.Builder(activity).setTitle(tr("Синхронизация паролей", "Password sync"))
                     .setMessage(tr("Пароли SSH-серверов будут передаваться доверенным устройствам в зашифрованном E2EE виде и заново защищаться Keystore на получателе. Приватные ключи не передаются. Включить?", "SSH server passwords will be sent to trusted devices as E2EE ciphertext and re-protected with Keystore on the recipient. Private keys are not transferred. Enable?"))
                     .setPositiveButton(tr("Согласен", "I agree"), (d, w) -> { JSONObject s = FluxSyncV2.state(activity); try { s.put("secretsOptIn", true).put("categories", new JSONArray().put("profiles").put("settings").put("secrets")); } catch (Exception ignored) {} FluxSyncV2.saveState(activity, s); render(); })
                     .setNegativeButton(tr("Отмена", "Cancel"), (d, w) -> render()).show();
@@ -232,7 +295,9 @@ final class FluxSyncV2Ui {
         LinearLayout srv = card();
         title(srv, tr("Сервер подключения", "Server connection"));
         final String uiMode = FluxSyncV2.remoteMode(activity);
-        label(srv, tr("Режим: ", "Mode: ") + modeLabel(uiMode) + ("lan".equals(uiMode) ? "" : "  ·  " + (st.optString("relayUser", "").isEmpty() ? tr("вход на Relay не выполнен", "not signed in to Relay") : tr("вход: ", "signed in: ") + st.optString("relayUser") + (st.optString("relayDeviceId", "").isEmpty() ? "" : " · " + tr("устройство зарегистрировано", "device registered")))), ui.p.muted, 12);
+        final String relayUser = st.optString("relayUser", "");
+        final boolean relaySignedIn = !relayUser.isEmpty() && FluxSyncV2.relaySignedIn(activity);
+        label(srv, tr("Режим: ", "Mode: ") + modeLabel(uiMode) + ("lan".equals(uiMode) ? "" : "  ·  " + (relaySignedIn ? tr("вход: ", "signed in: ") + relayUser : tr("вход на Relay не выполнен", "not signed in to Relay"))), ui.p.muted, 12.5f);
         LinearLayout modes = row(srv);
         for (String[] m : new String[][]{{"lan", "LAN"}, {"cloud", "Cloud"}, {"selfhosted", "Self-hosted"}, {"auto", "AUTO"}}) {
             button(modes, m[1], m[0].equals(uiMode), () -> {
@@ -241,44 +306,89 @@ final class FluxSyncV2Ui {
             });
         }
         LinearLayout relayBox = new LinearLayout(activity); relayBox.setOrientation(LinearLayout.VERTICAL);
-        relayField = field(relayBox, tr("HTTPS-адрес Relay (для self-hosted/AUTO)", "Relay HTTPS URL (self-hosted/AUTO)"), relayField == null ? st.optString("relayUrl", "") : relayField.getText().toString(), InputType.TYPE_TEXT_VARIATION_URI);
+        relayField = labeledField(relayBox, tr("HTTPS-адрес сервера", "Server HTTPS URL"), tr("https://relay.example.com:24443", "https://relay.example.com:24443"), tr("Пример: https://relay.example.com:24443", "Example: https://relay.example.com:24443"), relayField == null ? st.optString("relayUrl", "") : relayField.getText().toString(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         relayField.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) { try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {} } });
-        userField = field(relayBox, tr("Логин Relay", "Relay username"), userField == null ? st.optString("relayUser", "") : userField.getText().toString(), InputType.TYPE_CLASS_TEXT);
-        passField = field(relayBox, tr("Пароль / код MFA", "Password / MFA code"), passField == null ? "" : passField.getText().toString(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        inviteField = field(relayBox, tr("Код приглашения (для регистрации)", "Invite code (registration)"), inviteField == null ? "" : inviteField.getText().toString(), InputType.TYPE_CLASS_TEXT);
-        LinearLayout authRow = row(relayBox);
-        button(authRow, tr("Войти", "Sign in"), true, () -> {
-            String u = userField.getText().toString().trim(), p = passField.getText().toString();
-            String existingTicket = st.optString("mfaTicket", "");
-            try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
-            background(() -> {
-                FluxSyncV2.RelayResult r = existingTicket.isEmpty() ? FluxSyncV2.relayLogin(activity, u, p, "", "") : FluxSyncV2.relayLogin(activity, u, "", existingTicket, p);
-                JSONObject s = FluxSyncV2.state(activity);
-                try { if (r.mfaRequired) s.put("mfaTicket", r.ticket); else { s.put("mfaTicket", ""); s.remove("mfaPass"); } } catch (Exception ignored) {}
-                FluxSyncV2.saveState(activity, s);
-                status = r.mfaRequired ? tr("Введите код MFA в поле пароля и нажмите «Войти»", "Enter the MFA code in the password field and press Sign in") : r.ok ? tr("Вход выполнен, устройство зарегистрировано на Relay", "Signed in, device registered on Relay") : tr("Ошибка: ", "Error: ") + relayErrorText(r.error);
-                statusError = !r.ok && !r.mfaRequired; render();
-            });
-        });
-        button(authRow, tr("Регистрация", "Register"), false, () -> {
-            String u = userField.getText().toString().trim(), p = passField.getText().toString(), inv = inviteField.getText().toString().trim();
-            try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
-            background(() -> { FluxSyncV2.RelayResult r = FluxSyncV2.relayRegister(activity, u, p, inv); status = r.ok ? tr("Зарегистрировано — войдите", "Registered — sign in") : tr("Ошибка: ", "Error: ") + relayErrorText(r.error); statusError = !r.ok; render(); });
-        });
-        button(authRow, tr("Выйти", "Sign out"), false, () -> { FluxSyncV2.relaySignOut(activity); status = tr("Выход выполнен", "Signed out"); statusError = false; render(); });
-        button(authRow, tr("Устройства Relay", "Relay devices"), false, () -> background(() -> {
-            try {
-                try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
-                JSONArray dir = FluxSyncV2.relayDirectory(activity); final JSONArray fdir = dir;
-                handler.post(() -> showDirectory(fdir));
-            } catch (Exception e) { status = tr("Ошибка: ", "Error: ") + errorText(e); statusError = true; render(); }
-        }));
-
-        srv.addView(relayBox);
         if ("lan".equals(uiMode)) {
             relayBox.setVisibility(View.GONE);
             label(srv, tr("Режим LAN: Relay, регистрация и вход не используются. Прямое подключение по локальной сети.", "LAN mode: Relay, registration and sign-in are not used. Direct local-network connection."), ui.p.muted, 12.5f);
+        } else if (relaySignedIn) {
+            // Compact account card after sign-in; only device management and sign-out remain.
+            LinearLayout acct = box(relayBox);
+            TextView who = new TextView(activity); who.setText(tr("Выполнен вход: ", "Signed in: ") + relayUser); who.setTextSize(14); who.setTypeface(Typeface.DEFAULT_BOLD); who.setTextColor(ui.p.text); acct.addView(who);
+            String devId = st.optString("relayDeviceId", "");
+            String shortId = devId.length() > 8 ? devId.substring(0, 8) + "…" : devId;
+            label(acct, tr("Устройство Relay: ", "Relay device: ") + shortId + "  ·  " + (FluxSyncV2.isRelayConnected() ? tr("канал подключён", "channel connected") : tr("канал не подключён", "channel disconnected")), ui.p.muted, 12);
+            LinearLayout acctRow = row(acct);
+            button(acctRow, tr("Устройства Relay", "Relay devices"), true, () -> background(() -> {
+                try {
+                    try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
+                    JSONArray dir = FluxSyncV2.relayDirectory(activity); final JSONArray fdir = dir;
+                    handler.post(() -> showDirectory(fdir));
+                } catch (Exception e) { status = tr("Ошибка: ", "Error: ") + errorText(e); statusError = true; render(); }
+            }));
+            button(acctRow, tr("Выйти", "Sign out"), false, () -> {
+                try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
+                FluxSyncV2.relaySignOut(activity);
+                passField = null; regUserField = null; regPassField = null; relayNextUser = ""; relayMfaField = null;
+                status = tr("Выход выполнен", "Signed out"); statusError = false; render();
+            });
+        } else if (relayRegisterMode) {
+            // Separate registration panel: login, new password, invite code only when registering.
+            label(relayBox, tr("Регистрация на Relay", "Relay registration"), ui.p.text, 14);
+            regUserField = labeledField(relayBox, tr("Логин", "Username"), tr("3–32 символа: буквы, цифры, _ . -", "3–32 chars: letters, digits, _ . -"), "", regUserField == null ? "" : regUserField.getText().toString().trim(), InputType.TYPE_CLASS_TEXT);
+            boolean[] regVis = {relayRegPassVisible};
+            regPassField = passwordField(relayBox, tr("Пароль", "Password"), tr("Минимум 8 символов", "At least 8 characters"), tr("Минимум 8 символов", "At least 8 characters"), regPassField == null ? "" : regPassField.getText().toString(), regVis, () -> relayRegPassVisible = regVis[0]);
+            inviteField = labeledField(relayBox, tr("Код приглашения", "Invite code"), tr("Нужен только при закрытой регистрации", "Only needed with invite-only servers"), tr("Если сервер выдал код приглашения", "If the server provided an invite code"), inviteField == null ? "" : inviteField.getText().toString().trim(), InputType.TYPE_CLASS_TEXT);
+            LinearLayout regRow = row(relayBox);
+            button(regRow, tr("Зарегистрироваться", "Create account"), true, () -> {
+                String u = regUserField.getText().toString().trim(), p = regPassField.getText().toString(), inv = inviteField.getText().toString().trim();
+                if (u.isEmpty()) { status = tr("Введите логин", "Enter a username"); statusError = true; render(); return; }
+                if (p.length() < 8) { status = tr("Пароль должен быть не короче 8 символов", "Password must be at least 8 characters"); statusError = true; render(); return; }
+                try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
+                background(() -> {
+                    FluxSyncV2.RelayResult r = FluxSyncV2.relayRegister(activity, u, p, inv);
+                    if (r.ok) { relayNextUser = u; relayRegisterMode = false; regPassField = null; inviteField = null; status = tr("Аккаунт создан — войдите.", "Account created — sign in."); statusError = false; }
+                    else { status = tr("Ошибка: ", "Error: ") + relayErrorText(r.error); statusError = true; }
+                    render();
+                });
+            });
+            button(regRow, tr("У меня есть аккаунт", "I already have an account"), false, () -> { relayRegisterMode = false; status = ""; statusError = false; render(); });
+        } else {
+            // Separate sign-in panel: username, password (masked with show/hide), MFA only when required.
+            label(relayBox, tr("Вход в учётную запись Relay", "Relay account sign-in"), ui.p.text, 14);
+            String userValue = !relayNextUser.isEmpty() ? relayNextUser : (userField == null ? relayUser : userField.getText().toString().trim());
+            userField = labeledField(relayBox, tr("Логин", "Username"), tr("Логин учётной записи Relay", "Relay account username"), tr("Например: user", "e.g. user"), userValue, InputType.TYPE_CLASS_TEXT);
+            boolean[] loginVis = {relayPassVisible};
+            passField = passwordField(relayBox, tr("Пароль", "Password"), tr("Пароль Relay", "Relay password"), tr("Символы скрыты, нажмите «Показать»", "Hidden, press Show to reveal"), passField == null ? "" : passField.getText().toString(), loginVis, () -> relayPassVisible = loginVis[0]);
+            // keep actual password in a plain holder after rebuilding is unnecessary: passField text survives render.
+            String mfaTicket = st.optString("mfaTicket", "");
+            if (!mfaTicket.isEmpty()) {
+                relayMfaField = labeledField(relayBox, tr("Код MFA", "MFA code"), tr("6 цифр из приложения-аутентификатора", "6 digits from your authenticator app"), tr("Введите код и нажмите «Войти» ещё раз", "Enter the code and press Sign in again"), relayMfaField == null ? "" : relayMfaField.getText().toString().trim(), InputType.TYPE_CLASS_NUMBER);
+            } else relayMfaField = null;
+            LinearLayout authRow = row(relayBox);
+            button(authRow, tr("Войти", "Sign in"), true, () -> {
+                String u = userField.getText().toString().trim(), p = passField.getText().toString();
+                String existingTicket = st.optString("mfaTicket", "");
+                try { FluxSyncV2.setRelayUrl(activity, relayField.getText().toString()); } catch (Exception ignored) {}
+                final String mfaCode = relayMfaField == null ? "" : relayMfaField.getText().toString().trim();
+                if (u.isEmpty()) { status = tr("Введите логин", "Enter a username"); statusError = true; render(); return; }
+                if (existingTicket.isEmpty() && p.isEmpty()) { status = tr("Введите пароль", "Enter password"); statusError = true; render(); return; }
+                if (!existingTicket.isEmpty() && !mfaCode.matches("\\d{6}")) { status = tr("Введите 6-значный код MFA", "Enter the 6-digit MFA code"); statusError = true; render(); return; }
+                background(() -> {
+                    FluxSyncV2.RelayResult r = existingTicket.isEmpty() ? FluxSyncV2.relayLogin(activity, u, p, "", "") : FluxSyncV2.relayLogin(activity, u, "", existingTicket, mfaCode);
+                    JSONObject s = FluxSyncV2.state(activity);
+                    try { if (r.mfaRequired) s.put("mfaTicket", r.ticket); else { s.put("mfaTicket", ""); s.remove("mfaPass"); } } catch (Exception ignored) {}
+                    FluxSyncV2.saveState(activity, s);
+                    if (r.mfaRequired) { status = tr("Введите 6-значный код MFA и нажмите «Войти».", "Enter the 6-digit MFA code and press Sign in."); statusError = false; }
+                    else if (r.ok) { passField = null; relayNextUser = ""; relayMfaField = null; status = tr("Вход выполнен, устройство зарегистрировано на Relay.", "Signed in, device registered on the Relay."); statusError = false; }
+                    else { status = tr("Ошибка входа: ", "Sign-in error: ") + relayErrorText(r.error); statusError = true; }
+                    render();
+                });
+            });
+            button(authRow, tr("Регистрация", "Register"), false, () -> { relayRegisterMode = true; status = ""; statusError = false; render(); });
         }
+        if (!status.isEmpty() && !"lan".equals(uiMode)) label(relayBox, status, statusError ? ui.p.error : ui.p.primary, 12.5f);
+        srv.addView(relayBox);
 
         // ----- devices -----
         LinearLayout devCard = card();
@@ -300,7 +410,7 @@ final class FluxSyncV2Ui {
             SwitchCompat auto = new SwitchCompat(activity); auto.setText(tr("Авто", "Auto")); auto.setTextColor(ui.p.text); auto.setTextSize(12); auto.setChecked(d.optBoolean("autoSync", false));
             auto.setOnCheckedChangeListener((v, on) -> { if (building) return; background(() -> { try { FluxSyncV2.setDeviceAutoSync(activity, did, on); } catch (Exception ignored) {} }); });
             devCard.addView(auto);
-            button(row, tr("Удалить", "Remove"), false, () -> new AlertDialog.Builder(activity).setTitle(tr("Удалить устройство", "Remove device")).setMessage(tr("Отозвать доверие и удалить ", "Revoke trust and remove ") + d.optString("name", did) + "?")
+            button(row, tr("Удалить", "Remove"), false, () -> new FluxDialog.Builder(activity).setTitle(tr("Удалить устройство", "Remove device")).setMessage(tr("Отозвать доверие и удалить ", "Revoke trust and remove ") + d.optString("name", did) + "?")
                 .setPositiveButton(tr("Удалить", "Remove"), (dlg, w) -> { try { FluxSyncV2.removeDevice(activity, did); } catch (Exception ignored) {} render(); }).setNegativeButton(tr("Отмена", "Cancel"), null).show());
             LinearLayout remoteRow = row(devCard);
             button(remoteRow, tr("Рабочий стол", "Desktop"), false, () -> FluxRemoteUi.openSession(activity, did, "desktop"));
@@ -469,7 +579,7 @@ final class FluxSyncV2Ui {
         addPendingSection(body);
         LinearLayout sc = card();
         label(sc, pairState.isEmpty() ? tr("Выберите способ подключения: отсканируйте QR-код с экрана компьютера или введите адрес и одноразовый код вручную. Подтверждение потребуется на обоих устройствах.", "Choose a connection method: scan the QR code on the computer screen or enter the address and the one-time code manually. Confirmation is required on both devices.") : pairState,
-            pairStateError ? 0xFFF87171 : (pairState.isEmpty() ? ui.p.muted : 0xFF34D399), 13);
+            pairStateError ? 0xFFF87171 : (pairState.isEmpty() ? ui.p.muted : ui.p.primary), 13);
 
         LinearLayout qr = card();
         title(qr, tr("Способ 1 · По QR-коду", "Method 1 · Via QR code"));
@@ -494,10 +604,10 @@ final class FluxSyncV2Ui {
         LinearLayout man = card();
         title(man, tr("Способ 2 · Вручную (адрес и одноразовый код)", "Method 2 · Manually (address and one-time code)"));
         label(man, tr("Одноразовый код привязки (6 цифр, действует 5 минут) показан на компьютере в разделе «Устройства». Это не SAS. После подключения появится код проверки SAS — сравните его с кодом на экране компьютера и нажмите «Коды совпадают».", "The one-time pairing code (6 digits, valid 5 minutes) is shown on the computer in Devices. This is not the SAS. After connecting, the SAS verification code appears — compare it with the computer screen and press \"Codes match\"."), ui.p.muted, 12.5f);
-        pairHost = field(man, tr("Адрес компьютера (например 192.168.1.10)", "Computer address (e.g. 192.168.1.10)"), pairHost == null ? "" : pairHost.getText().toString(), InputType.TYPE_CLASS_TEXT);
-        pairPort = field(man, tr("Порт (по умолчанию 47823)", "Port (default 47823)"), pairPort == null || pairPort.getText().toString().isEmpty() ? "47823" : pairPort.getText().toString(), InputType.TYPE_CLASS_NUMBER);
-        pairCode = field(man, tr("Одноразовый код привязки (6 цифр)", "One-time pairing code (6 digits)"), pairCode == null ? "" : pairCode.getText().toString(), InputType.TYPE_CLASS_NUMBER);
-        pairFp = field(man, tr("Отпечаток ключей (необязательно)", "Key fingerprint (optional)"), pairFp == null ? "" : pairFp.getText().toString(), InputType.TYPE_CLASS_TEXT);
+        pairHost = labeledField(man, tr("Адрес второго устройства (компьютера)", "Second device address (computer)"), tr("IP-адрес или имя в локальной сети", "LAN IP address or hostname"), tr("Например: 192.168.1.10", "e.g. 192.168.1.10"), pairHost == null ? "" : pairHost.getText().toString(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        pairPort = labeledField(man, tr("Порт привязки", "Pairing port"), tr("Обычно 47823", "Usually 47823"), tr("По умолчанию: 47823", "Default: 47823"), pairPort == null || pairPort.getText().toString().isEmpty() ? "47823" : pairPort.getText().toString(), InputType.TYPE_CLASS_NUMBER);
+        pairCode = labeledField(man, tr("Одноразовый код привязки", "One-time pairing code"), tr("6 цифр с экрана второго устройства", "6 digits from the second device screen"), tr("Это не код SAS и не код приглашения", "This is not the SAS code or an invite code"), pairCode == null ? "" : pairCode.getText().toString(), InputType.TYPE_CLASS_NUMBER);
+        pairFp = labeledField(man, tr("Отпечаток ключей второго устройства (необязательно)", "Second device key fingerprint (optional)"), tr("Если известен заранее — повышает защиту от подмены", "If known in advance — protects against substitution"), tr("Можно скопировать с экрана компьютера", "You can copy it from the computer screen"), pairFp == null ? "" : pairFp.getText().toString(), InputType.TYPE_CLASS_TEXT);
         LinearLayout mr = row(man);
         button(mr, tr("Подключиться", "Connect"), true, () -> {
             String host = pairHost.getText().toString().trim(), code = pairCode.getText().toString().trim(), fp = pairFp.getText().toString().trim();
@@ -543,7 +653,7 @@ final class FluxSyncV2Ui {
         String msg = tr("Устройство: ", "Device: ") + attempt.optString("responderName", "") + "\n" + tr("Отпечаток ключей: ", "Key fingerprint: ") + FluxE2ee.displayFingerprint(attempt.optString("fingerprint", ""))
             + "\n\n" + tr("Код проверки SAS: ", "SAS verification code: ") + formatted
             + "\n\n" + tr("SAS — это код проверки подлинности, а не одноразовый код привязки. Сравните его с SAS на экране компьютера и нажмите «Коды совпадают», только если все 6 цифр совпадают.", "SAS is an authentication check code, not the one-time pairing code. Compare it with the SAS shown on the computer and press \"Codes match\" only if all 6 digits match.");
-        new AlertDialog.Builder(activity).setTitle(tr("Проверьте код SAS", "Verify the SAS code")).setMessage(msg)
+        new FluxDialog.Builder(activity).setTitle(tr("Проверьте код SAS", "Verify the SAS code")).setMessage(msg)
             .setPositiveButton(tr("Коды совпадают", "Codes match"), (d, w) -> confirmPair(attempt))
             .setNegativeButton(tr("Отмена", "Cancel"), (d, w) -> { pairState = tr("Привязка отменена. Запрос на компьютере больше не нужен и истечёт автоматически (5 минут).", "Pairing cancelled. The request on the computer is no longer needed and will expire automatically (5 minutes)."); pairStateError = false; render(); })
             .setCancelable(false).show();
@@ -571,10 +681,10 @@ final class FluxSyncV2Ui {
             if (others.isEmpty()) { toast(tr("Других устройств на Relay нет", "No other devices on the Relay")); return; }
             String[] labels = new String[others.size()];
             for (int i = 0; i < others.size(); i++) { JSONObject d = others.get(i); labels[i] = d.optString("name") + " · " + d.optString("platform") + "\n" + FluxE2ee.displayFingerprint(FluxE2ee.fingerprint(d.optString("deviceKeyId"), d.optString("signPub"), d.optString("kexPub"))); }
-            new AlertDialog.Builder(activity).setTitle(tr("Устройства Relay — выберите для доверия", "Relay devices — choose to trust")).setItems(labels, (d, which) -> {
+            new FluxDialog.Builder(activity).setTitle(tr("Устройства Relay — выберите для доверия", "Relay devices — choose to trust")).setItems(labels, (d, which) -> {
                 final JSONObject entry = others.get(which);
                 String fp = FluxE2ee.displayFingerprint(FluxE2ee.fingerprint(entry.optString("deviceKeyId"), entry.optString("signPub"), entry.optString("kexPub")));
-                new AlertDialog.Builder(activity).setTitle(tr("Проверка отпечатка", "Fingerprint check")).setMessage(tr("Отпечаток: ", "Fingerprint: ") + fp + "\n\n" + tr("Совпадает ли он с отпечатком на экране устройства (раздел «Устройства»)? Relay не подтверждает подлинность ключей.", "Does it match the fingerprint shown on that device (Devices)? The Relay does not vouch for key authenticity."))
+                new FluxDialog.Builder(activity).setTitle(tr("Проверка отпечатка", "Fingerprint check")).setMessage(tr("Отпечаток: ", "Fingerprint: ") + fp + "\n\n" + tr("Совпадает ли он с отпечатком на экране устройства (раздел «Устройства»)? Relay не подтверждает подлинность ключей.", "Does it match the fingerprint shown on that device (Devices)? The Relay does not vouch for key authenticity."))
                     .setPositiveButton(tr("Совпадает", "Matches"), (dd, ww) -> background(() -> { try { FluxSyncV2.trustRelayPeer(activity, entry); status = tr("Устройство добавлено", "Device added"); statusError = false; } catch (Throwable t) { status = errorText(t); statusError = true; } render(); }))
                     .setNegativeButton(tr("Отмена", "Cancel"), null).show();
             }).show();

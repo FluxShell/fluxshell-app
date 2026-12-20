@@ -81,7 +81,7 @@ final class FluxHome {
     private void renderWorkspace(LinearLayout panel,android.content.SharedPreferences prefs){
         panel.removeAllViews();FluxWorkspacePresets.Preset current=FluxWorkspacePresets.restore(prefs.getString("selected","LOCAL"));
         TextView selector=workspaceButton(current.title+"  ▾",accent);panel.addView(selector,new LinearLayout.LayoutParams(-1,-2));
-        selector.setOnClickListener(v->{FluxWorkspacePresets.Preset[] values=FluxWorkspacePresets.Preset.values();String[] titles=new String[values.length];for(int i=0;i<values.length;i++)titles[i]=values[i].title;new androidx.appcompat.app.AlertDialog.Builder(activity).setTitle(tr("Рабочее пространство","Workspace")).setSingleChoiceItems(titles,current.ordinal(),(d,index)->{prefs.edit().putString("selected",values[index].name()).apply();d.dismiss();renderWorkspace(panel,prefs);}).setNegativeButton(android.R.string.cancel,null).show();});
+        selector.setOnClickListener(v->{FluxWorkspacePresets.Preset[] values=FluxWorkspacePresets.Preset.values();String[] titles=new String[values.length];for(int i=0;i<values.length;i++)titles[i]=values[i].title;new FluxDialog.Builder(activity).setTitle(tr("Рабочее пространство","Workspace")).setSingleChoiceItems(titles,current.ordinal(),(d,index)->{prefs.edit().putString("selected",values[index].name()).apply();d.dismiss();renderWorkspace(panel,prefs);}).setNegativeButton(android.R.string.cancel,null).show();});
         for(FluxWorkspacePresets.Action action:current.actions()){TextView button=workspaceButton(workspaceActionTitle(action),text);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);panel.addView(button,lp);button.setOnClickListener(v->launchWorkspaceAction(action));}
     }
     private void addWorkspace(LinearLayout body){
@@ -89,7 +89,7 @@ final class FluxHome {
     }
     void show(){
         if(activity.isFinishing()||activity.isDestroyed())return;
-        dialog=new Dialog(activity);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog=new FluxDialog(activity);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         ScrollView scroll=new ScrollView(activity);scroll.setFillViewport(true);scroll.setBackgroundColor(background);
         LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(20),dp(24),dp(20),dp(24));scroll.addView(body);
         LinearLayout header=new LinearLayout(activity);header.setGravity(android.view.Gravity.CENTER_VERTICAL);header.setOrientation(LinearLayout.HORIZONTAL);

@@ -8,7 +8,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   Focusable="False">
-        <StackPanel Margin="26,24,26,30">
+        <StackPanel Margin="16,14,16,18">
 
             <!-- Hero -->
             <Border CornerRadius="16"
@@ -16,7 +16,7 @@
                     BorderThickness="1"
                     Background="{StaticResource Brush.HeroGradient}"
                     ClipToBounds="True"
-                    Margin="0,0,0,22">
+                    Margin="0,0,0,14">
                 <Grid>
                     <Ellipse Width="330"
                              Height="330"
@@ -26,7 +26,7 @@
                              Margin="0,0,36,0"
                              Opacity="0.65"
                              IsHitTestVisible="False" />
-                    <Grid x:Name="HeroGrid" Margin="28,26,28,26">
+                    <Grid x:Name="HeroGrid" Margin="20,18,20,18">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -34,20 +34,20 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock x:Name="HeroEyebrow" Style="{StaticResource Eyebrow}" />
                             <TextBlock x:Name="HeroTitle"
-                                       FontSize="29"
+                                       FontSize="24"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource Brush.Text}"
                                        TextWrapping="Wrap"
-                                       Margin="0,10,0,0" />
+                                       Margin="0,7,0,0" />
                             <TextBlock x:Name="HeroSubtitle"
-                                       FontSize="13"
+                                       FontSize="12.5"
                                        Foreground="{StaticResource Brush.TextSecondary}"
                                        TextWrapping="Wrap"
                                        LineHeight="20"
                                        MaxWidth="540"
                                        HorizontalAlignment="Left"
                                        Margin="0,9,0,0" />
-                            <WrapPanel Margin="0,20,0,0">
+                            <WrapPanel Margin="0,14,0,0">
                                 <Button x:Name="DefaultLaunchButton"
                                         Style="{StaticResource Button.Primary}"
                                         Margin="0,0,10,8"
@@ -61,16 +61,16 @@
 
                         <Grid x:Name="HeroArt"
                               Grid.Column="1"
-                              Width="164"
-                              Height="164"
+                              Width="132"
+                              Height="132"
                               Margin="24,0,8,0"
                               VerticalAlignment="Center">
-                            <Ellipse Width="154" Height="154" Stroke="#1D382F" StrokeThickness="10" />
-                            <Ellipse Width="154" Height="154" Stroke="{StaticResource Brush.Emerald}" StrokeThickness="2" StrokeDashArray="1 6" Opacity="0.65" />
-                            <Border Width="108" Height="108" CornerRadius="28" Background="#0D1117" ClipToBounds="True">
+                            <Ellipse Width="124" Height="124" Stroke="#1D382F" StrokeThickness="10" />
+                            <Ellipse Width="124" Height="124" Stroke="{StaticResource Brush.Emerald}" StrokeThickness="2" StrokeDashArray="1 6" Opacity="0.65" />
+                            <Border Width="88" Height="88" CornerRadius="22" Background="#0D1117" ClipToBounds="True">
                                 <Image Source="/Assets/fluxshell-logo.png"
-                                       Width="108"
-                                       Height="108"
+                                       Width="88"
+                                       Height="88"
                                        Stretch="Uniform"
                                        RenderOptions.BitmapScalingMode="HighQuality" />
                             </Border>
@@ -89,7 +89,7 @@
             <UniformGrid x:Name="ShellGrid" Columns="3" />
 
             <!-- SSH profiles -->
-            <StackPanel Margin="0,22,0,0">
+            <StackPanel Margin="0,14,0,0">
                 <Grid x:Name="SshHeaderGrid" Margin="2,0,2,10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -105,13 +105,13 @@
                     </StackPanel>
                     <Button x:Name="SshManageLink" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ManageSsh_Click" />
                 </Grid>
-                <Border Style="{StaticResource Card}" Padding="16">
+                <Border Style="{StaticResource Card}" Padding="12">
                     <StackPanel x:Name="SshCards" />
                 </Border>
             </StackPanel>
 
             <!-- Recent sessions -->
-            <StackPanel x:Name="RecentSection" Margin="0,22,0,0">
+            <StackPanel x:Name="RecentSection" Margin="0,14,0,0">
                 <Grid Margin="2,0,2,10">
                     <StackPanel>
                         <TextBlock x:Name="RecentTitle" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" TextWrapping="Wrap" />
@@ -124,7 +124,7 @@
             </StackPanel>
 
             <!-- Workspaces -->
-            <StackPanel Margin="0,22,0,0">
+            <StackPanel Margin="0,14,0,0">
                 <Grid x:Name="WorkspaceHeaderGrid" Margin="2,0,2,10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />

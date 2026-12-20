@@ -27,7 +27,7 @@
             </Grid.RowDefinitions>
 
             <Border Grid.Row="0"
-                    Padding="22,18,14,14"
+                    Padding="18,14,12,12"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown"
                     Background="Transparent">
                 <Grid>
@@ -65,7 +65,7 @@
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <TextBlock x:Name="MessageText"
-                           Margin="22,0,22,0"
+                           Margin="18,0,18,0"
                            Foreground="{StaticResource Brush.TextSecondary}"
                            FontSize="12.5"
                            TextWrapping="Wrap"
@@ -74,10 +74,10 @@
             <StackPanel Grid.Row="2">
                 <TextBox x:Name="ValueBox"
                          Style="{StaticResource Input.Text}"
-                         Margin="22,12,22,0" />
+                         Margin="18,10,18,0" />
                 <WrapPanel Orientation="Horizontal"
                             HorizontalAlignment="Right"
-                            Margin="22,16,22,22">
+                            Margin="18,10,18,16">
                     <Button x:Name="CancelButton"
                             Style="{StaticResource Button.Secondary}"
                             Margin="0,0,8,0"

@@ -122,7 +122,7 @@ internal sealed class AiView : UserControl, IDisposable
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Focusable = false
         };
-        var root = new Grid { Margin = new Thickness(20, 14, 24, 16) };
+        var root = new Grid { Margin = new Thickness(16, 12, 16, 14) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.Children.Add(BuildConfigCard());

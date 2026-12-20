@@ -49,7 +49,7 @@ public class SettingsActivity extends AppCompatActivity {
         if(toolbar!=null){
             toolbar.setBackgroundColor(0xFF101418);
             toolbar.setTitleTextColor(0xFFE2E8F0);
-            toolbar.setSubtitleTextColor(0xFF94A3B8);
+            toolbar.setSubtitleTextColor(0xFF98A6A1);
             android.graphics.drawable.Drawable navigation=toolbar.getNavigationIcon();
             if(navigation!=null){navigation=navigation.mutate();androidx.core.graphics.drawable.DrawableCompat.setTint(navigation,0xFF34D399);toolbar.setNavigationIcon(navigation);}
         }

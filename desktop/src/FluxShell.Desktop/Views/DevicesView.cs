@@ -102,10 +102,10 @@ internal sealed class DevicesView : UserControl, IDisposable
         Foreground = (Brush)FindResource("Brush.Text");
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
-        var root = new StackPanel { Margin = new Thickness(22, 16, 24, 24) };
+        var root = new StackPanel { Margin = new Thickness(16, 14, 16, 18) };
 
         // ---- local device + pairing ----
-        var localCard = Ui.Card(null, 18, new Thickness(0, 0, 0, 12));
+        var localCard = Ui.Card(null, 16, new Thickness(0, 0, 0, 10));
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -137,6 +137,10 @@ internal sealed class DevicesView : UserControl, IDisposable
         pairButtons.Children.Add(Ui.Button(T("Копировать QR-ссылку", "Copy QR link"), "Icon.NavFolder", () =>
         {
             try { if (lastQrPayload is not null) Clipboard.SetText(lastQrPayload); pairStatus.Text = T("QR-ссылка скопирована", "QR link copied"); } catch { }
+        }, small: true));
+        pairButtons.Children.Add(Ui.Button(T("Копировать отпечаток", "Copy fingerprint"), "Icon.NavKey", () =>
+        {
+            try { if (rt is not null) { Clipboard.SetText(V2Crypto.DisplayFingerprint(rt.Identity.Fingerprint)); pairStatus.Text = T("Отпечаток скопирован", "Fingerprint copied"); } } catch { }
         }, small: true));
         left.Children.Add(pairButtons);
         grid.Children.Add(left);
@@ -172,12 +176,17 @@ internal sealed class DevicesView : UserControl, IDisposable
 
         manualMethodPanel.Children.Add(Ui.Text(T("Введите адрес и одноразовый код привязки, показанные на втором устройстве (это не SAS). Отпечаток указывать необязательно.", "Enter the address and the one-time pairing code shown on the second device (this is not the SAS). The fingerprint is optional."), 11, "Brush.TextMuted", wrap: true, margin: new Thickness(0, 0, 0, 6)));
         var manualRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 0) };
-        hostBox = Ui.TextBox(T("Адрес (192.168.1.10)", "Host (192.168.1.10)"), 190); hostBox.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetAutomationId(hostBox, "SyncManualHost");
-        portBox = Ui.TextBox("47823", 80); portBox.Text = "47823"; portBox.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetAutomationId(portBox, "SyncManualPort");
-        codeBox = Ui.TextBox(T("Одноразовый код (6 цифр)", "One-time code (6 digits)"), 190); codeBox.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetAutomationId(codeBox, "SyncManualCode");
-        fingerprintBox = Ui.TextBox(T("Отпечаток (необязательно)", "Fingerprint (optional)"), 240); fingerprintBox.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetAutomationId(fingerprintBox, "SyncManualFingerprint");
-        manualRow.Children.Add(hostBox); manualRow.Children.Add(portBox); manualRow.Children.Add(codeBox); manualRow.Children.Add(fingerprintBox);
-        manualRow.Children.Add(Ui.Button(T("Подключиться", "Connect"), "Icon.NavShield", async () => await PairManualAsync(), primary: true));
+        hostBox = Ui.TextBox("", 0); AutomationProperties.SetAutomationId(hostBox, "SyncManualHost");
+        portBox = Ui.TextBox("", 0); portBox.Text = "47823"; AutomationProperties.SetAutomationId(portBox, "SyncManualPort");
+        codeBox = Ui.TextBox("", 0); AutomationProperties.SetAutomationId(codeBox, "SyncManualCode");
+        fingerprintBox = Ui.TextBox("", 0); AutomationProperties.SetAutomationId(fingerprintBox, "SyncManualFingerprint");
+        manualRow.Children.Add(Ui.Field(T("Адрес второго устройства", "Second device address"), hostBox, T("Например: 192.168.1.10", "e.g. 192.168.1.10"), 180));
+        manualRow.Children.Add(Ui.Field(T("Порт", "Port"), portBox, T("По умолчанию 47823", "Default 47823"), 86));
+        manualRow.Children.Add(Ui.Field(T("Одноразовый код привязки", "One-time pairing code"), codeBox, T("6 цифр с экрана второго устройства (не SAS)", "6 digits from the second device (not SAS)"), 190));
+        manualRow.Children.Add(Ui.Field(T("Отпечаток второго устройства", "Second device fingerprint"), fingerprintBox, T("Необязательно; можно скопировать с экрана", "Optional; copy from its screen"), 260));
+        var connectManual = Ui.Button(T("Подключиться", "Connect"), "Icon.NavShield", async () => await PairManualAsync(), primary: true, small: true);
+        connectManual.Margin = new Thickness(0, 20, 0, 8);
+        manualRow.Children.Add(connectManual);
         manualMethodPanel.Children.Add(manualRow);
         addStack.Children.Add(manualMethodPanel);
         pairStatus.FontSize = 11.5; pairStatus.Foreground = (Brush)FindResource("Brush.TextMuted"); pairStatus.TextWrapping = TextWrapping.Wrap; pairStatus.Margin = new Thickness(0, 2, 0, 0);

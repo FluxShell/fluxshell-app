@@ -59,7 +59,7 @@ internal sealed class FilesView : UserControl, IDisposable
         remoteBrowser = new RemoteBrowserControl(shell);
         transferQueue = new TransferQueueControl(shell);
 
-        var root = new Grid { Margin = new Thickness(22, 12, 24, 18) };
+        var root = new Grid { Margin = new Thickness(16, 10, 16, 14) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

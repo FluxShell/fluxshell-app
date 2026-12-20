@@ -41,7 +41,7 @@ internal sealed class ServerWorkspaceView : UserControl, IDisposable
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Focusable = false
         };
-        var root = new Grid { Margin = new Thickness(20, 12, 24, 16) };
+        var root = new Grid { Margin = new Thickness(16, 10, 16, 14) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         tabs.MinHeight = 320;

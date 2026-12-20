@@ -13,7 +13,7 @@ import com.termux.terminal.TerminalSession;
 import java.util.Locale;
 final class FluxTerminalHub {
     private final TermuxActivity activity;private final FluxDesignTokens.Palette palette;private final Dialog dialog;private final boolean dark;private LinearLayout body;
-    private FluxTerminalHub(TermuxActivity a){activity=a;dark=(a.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_NO;palette=FluxDesignTokens.palette(dark);dialog=new Dialog(a);}
+    private FluxTerminalHub(TermuxActivity a){activity=a;dark=(a.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_NO;palette=FluxDesignTokens.palette(dark);dialog=new FluxDialog(a);}
     static void show(TermuxActivity a){if(!a.isFinishing()&&!a.isDestroyed())new FluxTerminalHub(a).open();}
     private int dp(int n){return Math.round(n*activity.getResources().getDisplayMetrics().density);}
     private String tr(String ru,String en){return Locale.getDefault().getLanguage().equals("ru")?ru:en;}

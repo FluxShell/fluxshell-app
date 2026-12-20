@@ -15,7 +15,7 @@ import com.google.android.material.button.MaterialButton;
 import com.termux.R;
 
 final class FluxDrawerUi {
-    private static final int BG=0xFF101418,SURFACE=0xFF19232F,ACCENT=0xFF34D399,TEXT=0xFFE2E8F0,MUTED=0xFF94A3B8;
+    private static final int BG=0xFF101418,SURFACE=0xFF19232F,ACCENT=0xFF34D399,TEXT=0xFFE2E8F0,MUTED=0xFF98A6A1;
     private FluxDrawerUi(){}
     private static int dp(Context c,int n){return FluxSftpUi.dp(c,n);}
     private static String tr(String ru,String en){return FluxSftpUi.tr(ru,en);}

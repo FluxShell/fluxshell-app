@@ -1,6 +1,6 @@
 package com.termux.app;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -339,7 +339,7 @@ final class FluxRemoteUi {
             TextView disconnect = barButton(tr("Отключиться", "Disconnect"), true, () -> close("closed_by_user")); bottomRow.addView(disconnect);
             FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM); root.addView(bottomScroll, bp);
 
-            dialog = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            dialog = new FluxDialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             dialog.setContentView(root);
             dialog.setCanceledOnTouchOutside(false);
@@ -824,7 +824,7 @@ final class FluxRemoteUi {
                 final int pid = pr.optInt("id", 0); final String name = pr.optString("name", "");
                 TextView row = uiText("• " + name + "  ·  PID " + pid + "  ·  " + pr.optDouble("memMb", 0) + " MB", 11.5f, ui.p.text);
                 row.setTypeface(Typeface.MONOSPACE); row.setPadding(dp(4), dp(6), dp(4), dp(6));
-                if (has("programs")) row.setOnClickListener(v -> new AlertDialog.Builder(activity).setTitle(tr("Остановить процесс", "Stop process")).setMessage(name + " (PID " + pid + ")?")
+                if (has("programs")) row.setOnClickListener(v -> new FluxDialog.Builder(activity).setTitle(tr("Остановить процесс", "Stop process")).setMessage(name + " (PID " + pid + ")?")
                     .setPositiveButton(tr("Остановить", "Stop"), (d, w) -> { JSONObject q = new JSONObject(); try { q.put("t", "proc-stop").put("id", pid); } catch (Exception ignored) {} client.send(q); })
                     .setNegativeButton(tr("Отмена", "Cancel"), null).show());
                 procContainer.addView(row);
@@ -843,7 +843,7 @@ final class FluxRemoteUi {
 
         private void confirmPower(String action) {
             String label = "shutdown".equals(action) ? tr("выключить", "shut down") : "reboot".equals(action) ? tr("перезагрузить", "reboot") : tr("перевести в сон", "sleep");
-            new AlertDialog.Builder(activity).setTitle(tr("Управление питанием", "Power control"))
+            new FluxDialog.Builder(activity).setTitle(tr("Управление питанием", "Power control"))
                 .setMessage(tr("Отправить на компьютер «" + deviceName + "» команду «" + label + "»? Компьютер дополнительно запросит подтверждение на своём экране.", "Send \"" + label + "\" to \"" + deviceName + "\"? The computer will additionally ask for confirmation on its screen."))
                 .setPositiveButton(tr("Отправить", "Send"), (d, w) -> { JSONObject p = new JSONObject(); try { p.put("t", "power").put("action", action); } catch (Exception ignored) {} client.send(p); })
                 .setNegativeButton(tr("Отмена", "Cancel"), null).show();
