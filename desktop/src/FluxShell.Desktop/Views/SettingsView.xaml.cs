@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using FluxShell.Desktop.Controls;
+using FluxShell.Desktop.Services;
 
 namespace FluxShell.Desktop.Views;
 
@@ -20,6 +21,7 @@ public partial class SettingsView : UserControl
         Loaded += (_, _) => UpdateResponsiveLayout();
         Build();
         BuildHelpCard();
+        BuildUpdateCard();
         UpdateResponsiveLayout();
         ready = true;
     }
@@ -36,6 +38,87 @@ public partial class SettingsView : UserControl
         b2.Margin = new Thickness(8, 0, 0, 0);
         buttons.Children.Add(b2);
         stack.Children.Add(buttons);
+        card.Child = stack;
+        RootPanel.Children.Add(card);
+    }
+
+    void BuildUpdateCard()
+    {
+        var card = new Border { Style = (Style)FindResource("Card"), Margin = new Thickness(0, 14, 0, 0) };
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock { Text = T("Обновления", "Updates"), Style = (Style)FindResource("CardTitle") });
+        stack.Children.Add(new TextBlock
+        {
+            Text = T("Проверка новых версий по HTTPS с официального сайта FluxShell. Установщик скачивается только по вашему выбору, проверяется по SHA-256 и никогда не запускается автоматически.",
+                       "Checks for new versions over HTTPS from the official FluxShell site. The installer is downloaded only on your request, verified by SHA-256 and never runs automatically."),
+            Style = (Style)FindResource("CardSubtitle"), TextWrapping = TextWrapping.Wrap
+        });
+        var channelPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        var statusText = new TextBlock { FontSize = 11.5, Foreground = (Brush)FindResource("Brush.TextSecondary"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
+        void AddChannelButtons()
+        {
+            channelPanel.Children.Clear();
+            string current = UpdateService.NormalizeChannel(shell.State.UpdateChannel);
+            var alpha = Ui.Button(T("Предварительный (Alpha)", "Prerelease (Alpha)"), null, () => { shell.State.UpdateChannel = UpdateService.AlphaChannel; shell.SaveState(); AddChannelButtons(); }, primary: current == UpdateService.AlphaChannel, small: true);
+            var stable = Ui.Button(T("Стабильный (Stable)", "Stable"), null, () => { shell.State.UpdateChannel = UpdateService.StableChannel; shell.SaveState(); AddChannelButtons(); }, primary: current == UpdateService.StableChannel, small: true);
+            stable.Margin = new Thickness(8, 0, 0, 0);
+            channelPanel.Children.Add(alpha); channelPanel.Children.Add(stable);
+        }
+        AddChannelButtons();
+        stack.Children.Add(channelPanel);
+        Button check = null!;
+        check = Ui.Button(T("Проверить обновления", "Check for updates"), "Icon.NavRefresh", async () =>
+        {
+            check.IsEnabled = false;
+            statusText.Foreground = (Brush)FindResource("Brush.TextSecondary");
+            statusText.Text = T("Проверка…", "Checking…");
+            try
+            {
+                string channel = UpdateService.NormalizeChannel(shell.State.UpdateChannel);
+                var update = await UpdateService.CheckAsync(channel, MainWindow.AppVersion);
+                if (update is null)
+                {
+                    statusText.Text = T("У вас последняя версия в выбранном канале.", "You have the latest version in the selected channel.");
+                    return;
+                }
+                statusText.Text = T("Доступна версия ", "Available version ") + update.Version + (update.Notes.Length > 0 ? "\n" + update.Notes : "");
+                stack.Children.Add(new TextBlock { Text = T("Скачивание и проверка целостности", "Download and integrity check"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Brush.Text"), Margin = new Thickness(0, 10, 0, 4) });
+                var downloadButton = Ui.Button(T("Скачать и проверить SHA-256", "Download and verify SHA-256"), "Icon.NavDownload", () => { }, primary: true, small: true);
+                var launchButton = Ui.Button(T("Открыть установщик", "Open installer"), "Icon.NavServer", () => { }, small: true);
+                launchButton.IsEnabled = false; launchButton.Margin = new Thickness(8, 0, 0, 0);
+                var releaseButton = Ui.Button(T("Страница релиза", "Release page"), "Icon.NavBook", () => { try { Process.Start(new ProcessStartInfo(update.ReleaseUrl) { UseShellExecute = true }); } catch { } }, small: true);
+                releaseButton.Margin = new Thickness(8, 0, 0, 0);
+                var checkResult = new TextBlock { FontSize = 11, Foreground = (Brush)FindResource("Brush.TextMuted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                row.Children.Add(downloadButton); row.Children.Add(launchButton); row.Children.Add(releaseButton);
+                downloadButton.Click += async (_, _) =>
+                {
+                    downloadButton.IsEnabled = false;
+                    checkResult.Text = T("Скачивание…", "Downloading…");
+                    try
+                    {
+                        string path = await UpdateService.DownloadAndVerifyAsync(update, new Progress<int>(p => checkResult.Text = T("Скачивание и проверка… ", "Downloading and verifying… ") + p + "%"));
+                        bool signed = UpdateService.HasAuthenticodeSignature(path);
+                        checkResult.Foreground = (Brush)FindResource("Brush.Emerald");
+                        checkResult.Text = T("SHA-256 подтверждён. ", "SHA-256 verified. ") + (signed ? T("Цифровая подпись Windows присутствует.", "Windows digital signature present.") : T("Установщик без цифровой подписи Windows (alpha) — запускайте только после проверки SHA-256.", "The installer has no Windows digital signature (alpha) — run it only after verifying SHA-256.")) + "\n" + path;
+                        launchButton.IsEnabled = true;
+                        launchButton.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { } };
+                    }
+                    catch (Exception ex)
+                    {
+                        checkResult.Foreground = (Brush)FindResource("Brush.Danger");
+                        checkResult.Text = T("Проверка не пройдена: ", "Verification failed: ") + ex.Message;
+                        downloadButton.IsEnabled = true;
+                    }
+                };
+                stack.Children.Add(row); stack.Children.Add(checkResult);
+            }
+            catch (Exception ex) { statusText.Text = T("Не удалось проверить обновления: ", "Could not check for updates: ") + ex.Message; }
+            finally { check.IsEnabled = true; }
+        }, primary: true, small: true);
+        check.Margin = new Thickness(0, 12, 0, 0);
+        stack.Children.Add(check);
+        stack.Children.Add(statusText);
         card.Child = stack;
         RootPanel.Children.Add(card);
     }

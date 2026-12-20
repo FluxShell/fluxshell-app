@@ -21,6 +21,7 @@
     <Compile Include="../src/FluxShell.Desktop/Services/V2Engine.cs"/>
     <Compile Include="../src/FluxShell.Desktop/Services/RelayClient.cs"/>
     <Compile Include="../src/FluxShell.Desktop/Services/HelpCatalog.cs"/>
+    <Compile Include="../src/FluxShell.Desktop/Services/UpdateService.cs"/>
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../docs/help/help.json" LogicalName="FluxShell.Desktop.Assets.help.help.json" />

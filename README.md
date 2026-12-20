@@ -5,11 +5,11 @@
 FluxShell — бесплатный терминал, SSH/SFTP-клиент, рабочее пространство разработчика и средство удалённого управления для Android и Windows. Без рекламы, обязательной регистрации и платных подписок. Проект основан на Termux (GPL-3.0-only, см. `LICENSE.md`).
 
 - **Android:** `0.1.0-alpha.4.5.4` (versionCode 29), applicationId `com.fluxshell`, ARM64.
-- **Windows:** FluxShell Desktop `0.1.0-alpha.8.3` (WPF, .NET 10, x64, self-contained установщик).
+- **Windows:** FluxShell Desktop `0.1.0-alpha.8.4` (WPF, .NET 10, x64, self-contained установщик; безопасная проверка обновлений).
 - **Relay:** FluxShell Relay `1.0.0` (Node.js, Docker Compose + Caddy, собственный сервер для Sync 2.0 и Remote).
 - Все текущие сборки — **предварительные Alpha-релизы**.
 
-> Релизы и артефакты публикуются только в разделе **GitHub Releases**; в репозитории хранятся исходники. Приватные ключи, пароли, API-ключи, keystore и файлы `.env` в репозиторий не добавляются.
+> Официальный сайт: https://fluxshell.github.io/ · Релизы и артефакты: https://github.com/FluxShell/fluxshell-releases/releases · Issues: https://github.com/FluxShell/fluxshell-app/issues. Релизы и артефакты публикуются только в GitHub Releases; в репозитории хранятся исходники. Приватные ключи, пароли, API-ключи, keystore и файлы `.env` в репозиторий не добавляются.
 
 ## Содержание
 - [Возможности](#возможности)
@@ -35,6 +35,11 @@ FluxShell — бесплатный терминал, SSH/SFTP-клиент, ра
 - **Sync 2.0 (E2EE):** двусторонняя синхронизация профилей, групп, избранного, ProxyJump, KeepAlive/переподключения, tmux-имён, совместимых настроек терминала/оформления и — только после отдельного согласия — паролей SSH и парольных фраз. Приватные SSH-ключи и API-ключи AI не синхронизируются.
 - **FluxShell Remote:** управление компьютером Windows с телефона Android или другого компьютера Windows: рабочий стол, мышь/клавиатура, сенсорные жесты, мониторы, качество/FPS, только просмотр, буфер обмена, терминал PowerShell/CMD/WSL, файлы, мониторинг, процессы, питание.
 - **Встроенное руководство:** 28 статей на русском и английском, поиск, категории, связанные статьи, 6 пошаговых мастеров настройки; контекстная кнопка «Как пользоваться» в каждом разделе. Работает без интернета.
+
+## Обновления
+- **Android:** встроенный `FluxUpdater` читает HTTPS-манифест `https://fluxshell.github.io/fluxshell-repository/app-update.json` (schema 1, совместимость с прежними манифестами), проверяет размер, SHA-256, `versionCode`/`versionName`, имя пакета и сертификат подписи APK; установка — только после подтверждения пользователя. Каналы `alpha` (предварительный) и `stable` (стабильный, пока без релизов) разделены: `app-update-alpha.json`, `app-update-stable.json`, индекс `update-channels.json`. В F-Droid-сборке (`-PfluxshellFdroid=true`) self-update отключён.
+- **Windows (0.1.0-alpha.8.4+):** «Настройки → Обновления»: выбор канала Alpha/Stable, проверка по HTTPS с официального адреса без редиректов, строгая проверка манифеста и SHA-256 загружаемого установщика; уведомление при запуске, скачивание и запуск установщика — только по действию пользователя, без автоматической установки.
+- Манифесты и правила: [`docs/UPDATE-MANIFESTS.md`](docs/UPDATE-MANIFESTS.md).
 
 ## Режимы подключения
 | Режим | Что это |
@@ -83,7 +88,7 @@ FluxShell — бесплатный терминал, SSH/SFTP-клиент, ра
 
 ## Установка
 - **Android:** скачайте подписанный ARM64 APK из GitHub Releases (`FluxShell-0.1.0-alpha.4.5.4-arm64.apk`, SHA-256 `ac18768d109db64bf8500196e7c31cbf262db5b22579781e60e0e66030de8cc3`, подписан существующим сертификатом FluxShell, SHA-256 сертификата `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`). Устанавливается поверх предыдущих версий с тем же сертификатом (versionCode 29 > предыдущих) с сохранением данных.
-- **Windows:** скачайте `FluxShell-0.1.0-alpha.8.3-Setup-x64.exe` из GitHub Releases (self-contained, .NET 10 не требуется отдельно). Устанавливается поверх предыдущих версий; пользовательские данные сохраняются.
+- **Windows:** скачайте `FluxShell-0.1.0-alpha.8.4-Setup-x64.exe` из [GitHub Releases](https://github.com/FluxShell/fluxshell-releases/releases) (self-contained, .NET 10 не требуется отдельно). Устанавливается поверх предыдущих версий; пользовательские данные сохраняются. Предыдущая версия 8.3 также доступна в релизах.
 - **Relay:** см. [`relay/README.md`](relay/README.md) и раздел ниже.
 - Все сборки помечены как предварительные **Alpha**; перед использованием на важных данных сделайте резервные копии.
 
@@ -129,7 +134,7 @@ CHANGELOG.md      История изменений
 - Android как управляемый хост Remote и предварительно разрешённый (unattended) доступ отсутствуют.
 - На Android нет встроенной панели OpenCode и OpenAI-совместимого API (доступны в Windows; CLI можно запускать в терминале).
 - Ключи устройства: ротация требует перепривязки; Android синхронизирует пароли входа, парольные фразы ключей материализуются только на Windows.
-- Независимый аудит безопасности и проверка воспроизводимости APK не проводились.
+- Независимый аудит безопасности и проверка воспроизводимости APK не проводились. Живая загрузка обновления в Windows UI не проверялась в интерактивном сеансе (разбор манифеста, версии, правила SHA-256/URL и сборка проверены тестами); канал stable пока пуст.
 
 ## Лицензии
 FluxShell Android основан на Termux и распространяется под **GPL-3.0-only** с исключениями, перечисленными в [`LICENSE.md`](LICENSE.md) и [`termux-shared/LICENSE.md`](termux-shared/LICENSE.md). FluxShell Desktop и FluxShell Relay — **GPL-3.0-only** ([`desktop/LICENSE.md`](desktop/LICENSE.md), [`relay/LICENSE.md`](relay/LICENSE.md)). Сводка компонентов и зависимостей: [`docs/LICENSES.md`](docs/LICENSES.md).
@@ -139,7 +144,7 @@ FluxShell Android основан на Termux и распространяется
 ## English
 FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-control tool for Android and Windows, with no ads, mandatory registration or paid subscriptions. It is based on Termux (GPL-3.0-only, see `LICENSE.md`).
 
-**Current preview versions:** Android `0.1.0-alpha.4.5.4` (versionCode 29, `com.fluxshell`, ARM64), Windows Desktop `0.1.0-alpha.8.3` (WPF/.NET 10, x64 self-contained), Relay `1.0.0` (Node.js, Docker Compose + Caddy). All builds are **pre-release Alpha** versions. Release artifacts are published **only in GitHub Releases**, never committed to git.
+**Current preview versions:** Android `0.1.0-alpha.4.5.4` (versionCode 29, `com.fluxshell`, ARM64), Windows Desktop `0.1.0-alpha.8.4` (WPF/.NET 10, x64 self-contained), Relay `1.0.0` (Node.js, Docker Compose + Caddy). All builds are **pre-release Alpha** versions. Release artifacts are published **only in GitHub Releases**, never committed to git.
 
 ### Features
 - **Terminal:** local shell (Termux shell on Android, ConPTY on Windows), tabs, search, font settings.
@@ -151,6 +156,11 @@ FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-co
 - **Sync 2.0 (E2EE):** two-way sync of profiles, groups, favorites, ProxyJump, KeepAlive/reconnect, tmux names, compatible terminal/appearance settings and — only with separate consent — SSH passwords and key passphrases. Private SSH keys and AI API keys are never synced.
 - **FluxShell Remote:** control a Windows PC from an Android phone or another Windows PC: desktop view, mouse/keyboard, touch gestures, monitors, quality/FPS, view-only, clipboard, PowerShell/CMD/WSL terminal, files, monitoring, processes, power. Remote is **off by default**, permissions are per trusted device, and **every session requires confirmation on the managed PC**; a visible indicator and instant disconnect are always present. Unattended access is not available in this release; Android-as-host is not implemented.
 - **Built-in guide:** 28 offline articles in Russian and English, search, categories, related articles and 6 setup wizards; contextual "How to use" help in every section. Offline only.
+
+### Updates
+- **Android:** built-in `FluxUpdater` reads the HTTPS manifest `https://fluxshell.github.io/fluxshell-repository/app-update.json` (schema 1, backward compatible), verifies size, SHA-256, versionCode/versionName, package name and APK signing certificate; installation requires user confirmation. `alpha` (prerelease) and `stable` channels are separated (`app-update-alpha.json`, `app-update-stable.json`, `update-channels.json`); the stable channel has no release yet. F-Droid builds (`-PfluxshellFdroid=true`) disable self-update.
+- **Windows (0.1.0-alpha.8.4+):** Settings → Updates: Alpha/Stable channel selection, HTTPS-only manifest check from the official origin without redirects, strict manifest and SHA-256 verification of the downloaded installer; startup notification, download and installer launch happen only by user action, never automatically.
+- Manifests and rules: [`docs/UPDATE-MANIFESTS.md`](docs/UPDATE-MANIFESTS.md).
 
 ### Connection modes
 - **LAN:** direct local-network connection, no internet/account/Relay. Sync/pairing TLS port `47823`, Remote TLS port `47824`.
@@ -166,7 +176,7 @@ FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-co
 
 ### Install / build
 - **Android:** signed ARM64 APK from GitHub Releases (`FluxShell-0.1.0-alpha.4.5.4-arm64.apk`, SHA-256 `ac18768d109db64bf8500196e7c31cbf262db5b22579781e60e0e66030de8cc3`, signed with the existing FluxShell certificate SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`, versionCode 29, installs over previous versions keeping data).
-- **Windows:** `FluxShell-0.1.0-alpha.8.3-Setup-x64.exe` from GitHub Releases (self-contained).
+- **Windows:** `FluxShell-0.1.0-alpha.8.4-Setup-x64.exe` from [GitHub Releases](https://github.com/FluxShell/fluxshell-releases/releases) (self-contained).
 - **Build:** see [`docs/BUILDING.md`](docs/BUILDING.md); F-Droid notes in [`docs/fdroid/README.md`](docs/fdroid/README.md). Release signing uses only the existing FluxShell key; its password is never stored in the repository.
 - **Relay:** see [`relay/README.md`](relay/README.md) (`node scripts/gen-secrets.mjs <domain>` then `docker compose up -d --build` on Ubuntu 24.04).
 
@@ -178,6 +188,7 @@ FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-co
 - No unattended access and no Android-as-host remote control.
 - No built-in OpenCode or OpenAI-compatible API panels on Android (CLI tools can be run in the terminal).
 - No independent security audit or reproducible-build verification yet.
+- The live Windows update download/install flow in the UI was not exercised in an interactive session (manifest parsing, version ordering, SHA-256/URL rules and build are test-covered); the stable channel has no release yet.
 
 ### Licences
 Android is based on Termux under GPL-3.0-only with exceptions in `LICENSE.md` / `termux-shared/LICENSE.md`; Desktop and Relay are GPL-3.0-only (`desktop/LICENSE.md`, `relay/LICENSE.md`). Component and dependency summary: [`docs/LICENSES.md`](docs/LICENSES.md).

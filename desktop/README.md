@@ -1,4 +1,4 @@
-# FluxShell Desktop `0.1.0-alpha.8.3`
+# FluxShell Desktop `0.1.0-alpha.8.4`
 
 Windows-клиент FluxShell (WPF, .NET 10, x64): терминал ConPTY (PowerShell/CMD/WSL), SSH/SFTP/ProxyJump/tmux, мониторинг, Flux AI (Codex, OpenCode, совместимый API), Sync 2.0 (E2EE), FluxShell Remote (хост и клиент), центр доверенных устройств, встроенная справка «Помощь».
 

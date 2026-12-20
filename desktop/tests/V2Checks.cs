@@ -509,6 +509,7 @@ internal partial class Program
         await RunV2LanEngineChecks(dir);
         await RunV2RelayChecks(dir);
         RunHelpChecks();
+        RunUpdateChecks();
     }
 
     static void RunHelpChecks()

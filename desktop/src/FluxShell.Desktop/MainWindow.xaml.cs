@@ -27,7 +27,7 @@ public partial class MainWindow : Window, IRemoteHostShell
     void IRemoteHostShell.Notify(string title, string message) => Notify(title, message);
     bool IRemoteHostShell.Confirm(string title, string message, string confirmLabel) => Confirm(title, message, confirmLabel);
 
-    internal const string AppVersion = "0.1.0-alpha.8.3";
+    internal const string AppVersion = "0.1.0-alpha.8.4";
 
     readonly string statePath = ResolveStatePath();
 
@@ -118,6 +118,7 @@ public partial class MainWindow : Window, IRemoteHostShell
         StateChanged += (_, _) => UpdateMaximizeGlyph();
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         Loaded += (_, _) => UpdateResponsiveLayout();
+        Loaded += async (_, _) => await CheckUpdatesOnStartupAsync();
         UpdateMaximizeGlyph();
         ApplyChromeText();
         UpdateNotices();
@@ -126,6 +127,17 @@ public partial class MainWindow : Window, IRemoteHostShell
         try { syncV2 = new SyncV2Runtime(this); }
         catch (Exception e) { SyncError = e.Message; }
         InitializeSync();
+    }
+
+    async Task CheckUpdatesOnStartupAsync()
+    {
+        try
+        {
+            string channel = Services.UpdateService.NormalizeChannel(state.UpdateChannel);
+            var update = await Services.UpdateService.CheckAsync(channel, AppVersion);
+            if (update is not null) Notify(T("Доступно обновление", "Update available"), $"{update.Version} · {T("Настройки → Обновления", "Settings → Updates")}");
+        }
+        catch { /* offline or manifest unavailable: stay silent on startup */ }
     }
 
     void InitializeSync()

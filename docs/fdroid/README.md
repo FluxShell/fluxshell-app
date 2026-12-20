@@ -32,3 +32,9 @@ Public package source snapshot: https://github.com/FluxShell/fluxshell-packages/
 - Root structure (`app/`, `fastlane/`, `gradle/`, `terminal-emulator/`, `terminal-view/`, `termux-shared/`) is unchanged for F-Droid; source tree contains the `https_required` Relay URL fix (URL saved before sign-in, empty URL reports `relay_not_configured`, non-standard HTTPS ports supported).
 - F-Droid build: `./gradlew -PfluxshellFdroid=true :app:assembleRelease` (disables in-app self-update via `FLUX_SELF_UPDATE=false`). Before building run `bash scripts/fetch-flux-bootstrap.sh` and optionally `bash scripts/build-flux-askpass.sh`.
 - The GitHub Releases APK `FluxShell-0.1.0-alpha.4.5.4-arm64.apk` (versionCode 29) is signed with the existing FluxShell release certificate (SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`, v1/v2/v3), not with the F-Droid key; F-Droid builds and signs its own APK from this source tree. No keystore, signing password or other secret is included.
+
+
+## Update manifests and F-Droid
+
+- F-Droid builds use `-PfluxshellFdroid=true` (`FLUX_SELF_UPDATE=false`): in-app update checks/downloads are disabled and the app never installs APKs from the update manifest.
+- The release build's update endpoint `https://fluxshell.github.io/fluxshell-repository/app-update.json` remains schema 1 and points to Android `0.1.0-alpha.4.5.4` (versionCode 29); explicit alpha/stable channels are in `app-update-alpha.json`, `app-update-stable.json` and `update-channels.json` (see `docs/UPDATE-MANIFESTS.md`).

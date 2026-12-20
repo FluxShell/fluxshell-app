@@ -182,6 +182,7 @@ internal sealed class DesktopState
     public string DefaultShell { get; set; } = "PowerShell";
     public int FontSize { get; set; } = 15;
     public bool ConfirmDelete { get; set; } = true;
+    public string UpdateChannel { get; set; } = "alpha";
     public long SettingsUpdatedAt { get; set; }
     public List<Profile> Profiles { get; set; } = [];
     public List<string> Recent { get; set; } = [];
