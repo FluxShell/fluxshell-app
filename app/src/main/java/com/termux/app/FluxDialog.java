@@ -163,16 +163,31 @@ public final class FluxDialog extends Dialog {
             list.setPadding(dp(c, 8), dp(c, 4), dp(c, 8), dp(c, 4));
             list.setClipToPadding(false);
         }
+        View custom = dialog.findViewById(androidx.appcompat.R.id.custom);
+        if (custom != null) {
+            custom.setBackgroundColor(p.surface);
+            if (custom instanceof android.view.ViewGroup) {
+                android.view.ViewGroup group = (android.view.ViewGroup) custom;
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View child = group.getChildAt(i);
+                    if (child instanceof android.widget.ScrollView) child.setBackgroundColor(p.surface);
+                    styleCustomView(c, child, p, dark);
+                }
+            }
+        }
+        View messageScroll = dialog.findViewById(androidx.appcompat.R.id.scrollView);
+        if (messageScroll != null) messageScroll.setBackgroundColor(p.surface);
         int[] ids = {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL};
         for (int id : ids) {
             Button button = dialog.getButton(id);
             if (button == null || button.getVisibility() != View.VISIBLE) continue;
             boolean positive = id == AlertDialog.BUTTON_POSITIVE;
             String caption = button.getText() == null ? "" : button.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
-            boolean danger = positive && (caption.equals("delete") || caption.equals("remove") || caption.equals("удалить")
-                    || caption.equals("отозвать") || caption.equals("сбросить") || caption.equals("выйти"));
+            boolean danger = positive && (caption.contains("удал") || caption.contains("delete") || caption.contains("remove")
+                    || caption.contains("отозв") || caption.contains("revoke") || caption.contains("сброс") || caption.contains("reset")
+                    || caption.contains("выйти") || caption.contains("sign out") || caption.contains("очист") || caption.contains("clear"));
             int background = positive ? (danger ? p.error : p.primary) : p.elevated;
-            int foreground = positive ? (danger ? (dark ? 0xFF2A0B0E : 0xFFFFFFFF) : p.onPrimary) : p.text;
+            int foreground = positive ? FluxSftpUi.onColor(background) : p.text;
             button.setAllCaps(false);
             button.setLetterSpacing(0f);
             button.setTextSize(14);
@@ -203,4 +218,44 @@ public final class FluxDialog extends Dialog {
         v.setBackgroundColor(p.surface);
         return v;
     }
+    private static void styleCustomView(Context c, View v, FluxDesignTokens.Palette p, boolean dark) {
+        if (v == null) return;
+        if (v instanceof android.widget.EditText) {
+            android.widget.EditText edit = (android.widget.EditText) v;
+            if (!(edit instanceof android.widget.AutoCompleteTextView)) {
+                edit.setTextColor(p.text);
+                edit.setHintTextColor(p.muted);
+                if (edit.getTextSize() > dp(c, 18)) edit.setTextSize(14);
+                edit.setBackground(FluxSftpUi.shapeStroke(c, p.elevated, 10, 0xFF2A3535));
+                edit.setPadding(dp(c, 12), dp(c, 8), dp(c, 12), dp(c, 8));
+                edit.setMinHeight(dp(c, 48));
+                edit.setMinimumHeight(dp(c, 48));
+            }
+        } else if (v instanceof android.widget.Spinner) {
+            android.widget.Spinner spinner = (android.widget.Spinner) v;
+            spinner.setBackground(FluxSftpUi.dropdown(c));
+            spinner.setBackgroundTintList(null);
+            spinner.setPadding(dp(c, 12), 0, dp(c, 42), 0);
+            spinner.setMinimumHeight(dp(c, 48));
+            spinner.setPopupBackgroundDrawable(FluxSftpUi.shapeStroke(c, p.elevated, 12, 0xFF2A3535));
+        } else if (v instanceof android.widget.CheckBox || v instanceof android.widget.RadioButton) {
+            android.widget.CompoundButton check = (android.widget.CompoundButton) v;
+            check.setTextColor(p.text);
+            check.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{p.primary, p.muted}));
+            check.setMinHeight(dp(c, 48));
+        } else if (v instanceof androidx.appcompat.widget.SwitchCompat) {
+            androidx.appcompat.widget.SwitchCompat sw = (androidx.appcompat.widget.SwitchCompat) v;
+            sw.setTextColor(p.text);
+            sw.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{p.onPrimary, p.surface}));
+            sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{p.primary, p.border}));
+        } else if (v instanceof android.widget.Button) {
+            FluxSftpUi.styleButton(c, (TextView) v, FluxSftpUi.BTN_SECONDARY, false);
+            ((TextView) v).setAllCaps(false);
+        }
+        if (v instanceof android.view.ViewGroup && !(v instanceof android.widget.AdapterView)) {
+            android.view.ViewGroup group = (android.view.ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) styleCustomView(c, group.getChildAt(i), p, dark);
+        }
+    }
+
 }

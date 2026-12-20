@@ -435,8 +435,9 @@ final class FluxSyncUi {
         input.setBackground(ui.shape(ui.p.elevated, 12));
         input.setPadding(dp(12), 0, dp(12), 0);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maxLength)});
+        FluxSftpUi.styleInput(activity, input);
+        parent.addView(FluxSftpUi.fieldLabel(activity, hint));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(48));
-        lp.topMargin = dp(6);
         lp.bottomMargin = dp(4);
         parent.addView(input, lp);
         return input;
@@ -480,9 +481,10 @@ final class FluxSyncUi {
         input.setBackground(ui.shape(ui.p.elevated, 12));
         input.setPadding(dp(12), dp(8), dp(12), dp(8));
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(64)});
-        LinearLayout wrapper = new LinearLayout(activity);
-        wrapper.setPadding(dp(16), dp(8), dp(16), dp(4));
-        wrapper.addView(input, new LinearLayout.LayoutParams(-1, dp(52)));
+        LinearLayout wrapper = new LinearLayout(activity); FluxSftpUi.form(activity, wrapper);
+        wrapper.addView(FluxSftpUi.fieldLabel(activity, tr("Имя устройства", "Device name")));
+        FluxSftpUi.styleInput(activity, input);
+        wrapper.addView(input, new LinearLayout.LayoutParams(-1, dp(48)));
         AlertDialog dialog = new FluxSftpUi.StyledBuilder(activity)
             .setTitle(tr("Имя устройства", "Device name"))
             .setView(wrapper)

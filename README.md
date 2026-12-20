@@ -4,7 +4,7 @@
 
 FluxShell — бесплатный терминал, SSH/SFTP-клиент, рабочее пространство разработчика и средство удалённого управления для Android и Windows. Без рекламы, обязательной регистрации и платных подписок. Проект основан на Termux (GPL-3.0-only, см. `LICENSE.md`).
 
-- **Android:** `0.1.0-alpha.4.5.6` (versionCode 31), applicationId `com.fluxshell`, ARM64.
+- **Android:** `0.1.0-alpha.4.5.7` (versionCode 32), applicationId `com.fluxshell`, ARM64.
 - **Windows:** FluxShell Desktop `0.1.0-alpha.8.8` (WPF, .NET 10, x64, self-contained установщик; безопасная проверка обновлений).
 - **Relay:** FluxShell Relay `1.0.1` (Node.js, Docker Compose + Caddy, собственный сервер для Sync 2.0 и Remote).
 - Все текущие сборки — **предварительные Alpha-релизы**.
@@ -87,7 +87,7 @@ FluxShell — бесплатный терминал, SSH/SFTP-клиент, ра
 - Модель угроз и отчёт: [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`docs/SECURITY-REPORT.md`](docs/SECURITY-REPORT.md). Сообщения об уязвимостях — см. [`SECURITY.md`](SECURITY.md).
 
 ## Установка
-- **Android:** скачайте подписанный ARM64 APK из GitHub Releases (`FluxShell-0.1.0-alpha.4.5.6-arm64.apk`, SHA-256 `144a1e155ee18f34f1a51c9a9720a6995f79aeb94f9ac9f73f0bbf1fcb1b2e27`, подписан существующим сертификатом FluxShell, SHA-256 сертификата `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`). Устанавливается поверх предыдущих версий с тем же сертификатом (versionCode 31 > предыдущих) с сохранением данных.
+- **Android:** скачайте подписанный ARM64 APK из GitHub Releases (`FluxShell-0.1.0-alpha.4.5.7-arm64.apk`, SHA-256 `0d8534d6c565dba89d672dfe94b8c14480c69afb31f6d7f472cb2120e1c45880`, подписан существующим сертификатом FluxShell, SHA-256 сертификата `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`). Устанавливается поверх предыдущих версий с тем же сертификатом (versionCode 32 > предыдущих) с сохранением данных.
 - **Windows:** скачайте `FluxShell-0.1.0-alpha.8.8-Setup-x64.exe` из [GitHub Releases](https://github.com/FluxShell/fluxshell-releases/releases) (self-contained, .NET 10 не требуется отдельно). Устанавливается поверх предыдущих версий; пользовательские данные сохраняются. Предыдущая версия 8.3 также доступна в релизах.
 - **Relay:** см. [`relay/README.md`](relay/README.md) и раздел ниже.
 - Все сборки помечены как предварительные **Alpha**; перед использованием на важных данных сделайте резервные копии.
@@ -144,7 +144,7 @@ FluxShell Android основан на Termux и распространяется
 ## English
 FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-control tool for Android and Windows, with no ads, mandatory registration or paid subscriptions. It is based on Termux (GPL-3.0-only, see `LICENSE.md`).
 
-**Current preview versions:** Android `0.1.0-alpha.4.5.6` (versionCode 31, `com.fluxshell`, ARM64), Windows Desktop `0.1.0-alpha.8.8` (WPF/.NET 10, x64 self-contained), Relay `1.0.1` (Node.js, Docker Compose + Caddy). All builds are **pre-release Alpha** versions. Release artifacts are published **only in GitHub Releases**, never committed to git.
+**Current preview versions:** Android `0.1.0-alpha.4.5.7` (versionCode 32, `com.fluxshell`, ARM64), Windows Desktop `0.1.0-alpha.8.8` (WPF/.NET 10, x64 self-contained), Relay `1.0.1` (Node.js, Docker Compose + Caddy). All builds are **pre-release Alpha** versions. Release artifacts are published **only in GitHub Releases**, never committed to git.
 
 ### Features
 - **Terminal:** local shell (Termux shell on Android, ConPTY on Windows), tabs, search, font settings.
@@ -175,7 +175,7 @@ FluxShell is a free terminal, SSH/SFTP client, developer workspace and remote-co
 - Diagnostics contain no passwords, keys, screen/file/clipboard content. See [`docs/SECURITY-REPORT.md`](docs/SECURITY-REPORT.md), [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md), [`SECURITY.md`](SECURITY.md).
 
 ### Install / build
-- **Android:** signed ARM64 APK from GitHub Releases (`FluxShell-0.1.0-alpha.4.5.6-arm64.apk`, SHA-256 `144a1e155ee18f34f1a51c9a9720a6995f79aeb94f9ac9f73f0bbf1fcb1b2e27`, signed with the existing FluxShell certificate SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`, versionCode 31, installs over previous versions keeping data).
+- **Android:** signed ARM64 APK from GitHub Releases (`FluxShell-0.1.0-alpha.4.5.7-arm64.apk`, SHA-256 `0d8534d6c565dba89d672dfe94b8c14480c69afb31f6d7f472cb2120e1c45880`, signed with the existing FluxShell certificate SHA-256 `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`, versionCode 32, installs over previous versions keeping data).
 - **Windows:** `FluxShell-0.1.0-alpha.8.8-Setup-x64.exe` from [GitHub Releases](https://github.com/FluxShell/fluxshell-releases/releases) (self-contained).
 - **Build:** see [`docs/BUILDING.md`](docs/BUILDING.md); F-Droid notes in [`docs/fdroid/README.md`](docs/fdroid/README.md). Release signing uses only the existing FluxShell key; its password is never stored in the repository.
 - **Relay:** see [`relay/README.md`](relay/README.md) (`node scripts/gen-secrets.mjs <domain>` then `docker compose up -d --build` on Ubuntu 24.04).

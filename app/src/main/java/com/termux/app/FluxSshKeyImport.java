@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.system.Os;
 import android.system.OsConstants;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import java.io.*;
@@ -29,11 +30,11 @@ final class FluxSshKeyImport {
         if(code!=Activity.RESULT_OK || data==null || data.getData()==null)return;
         Uri uri=data.getData();
         if(!"content".equals(uri.getScheme())){toast(a,"Недопустимый источник файла");return;}
-        EditText name=new EditText(a);
-        name.setSingleLine(true);
-        name.setHint("imported_key");
-        AlertDialog d=new FluxDialog.Builder(a, com.termux.R.style.FluxShell_Dialog).setTitle("Название импортируемого ключа").setView(name).setPositiveButton("Импортировать",null).setNegativeButton("Отмена",null).create();
-        d.show();
+        LinearLayout form=new LinearLayout(a);FluxSftpUi.form(a,form);
+        EditText name=FluxSftpUi.input(a,form,"Название ключа","imported_key","",android.text.InputType.TYPE_CLASS_TEXT);
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(64)});
+        AlertDialog d=new FluxDialog.Builder(a).setTitle("Название импортируемого ключа").setView(form).setPositiveButton("Импортировать",null).setNegativeButton("Отмена",null).create();
+        d.show();FluxSftpUi.style(a,d);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String n=name.getText().toString().trim();
             if(!n.matches("[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}") || n.endsWith(".pub")){toast(a,"Недопустимое название ключа");return;}

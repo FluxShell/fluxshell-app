@@ -29,7 +29,7 @@ final class FluxImageViewer {
  }
  private Runnable navigation(Runnable action){return action==null?null:()->{if(!dialog.isShowing())return;dialog.dismiss();action.run();};}
  private void navigationButton(Activity activity,LinearLayout row,String title,Runnable action){
-  TextView button=FluxSftpUi.action(activity,title,()->{if(action!=null)action.run();});button.setEnabled(action!=null);button.setTextColor(action==null?FluxSftpUi.MUTED:FluxSftpUi.ACCENT);button.setBackground(FluxSftpUi.ripple(activity,FluxDesignTokens.DARK.elevated));button.setAlpha(action==null?0.35f:1f);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(activity,48),1);lp.setMargins(dp(activity,4),dp(activity,8),dp(activity,4),0);row.addView(button,lp);
+  TextView button=FluxSftpUi.action(activity,title,()->{if(action!=null)action.run();});button.setEnabled(action!=null);button.setTextColor(FluxSftpUi.mapColor(activity,action==null?FluxSftpUi.MUTED:FluxSftpUi.TEXT));button.setBackground(FluxSftpUi.ripple(activity,FluxDesignTokens.DARK.elevated));button.setAlpha(action==null?0.35f:1f);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(activity,48),1);lp.setMargins(dp(activity,4),dp(activity,8),dp(activity,4),0);row.addView(button,lp);
  }
  static FluxImageViewer show(Activity activity,String name,Bitmap bitmap,Runnable previous,Runnable next,Runnable onClosed){return new FluxImageViewer(activity,name,bitmap,previous,next,onClosed);}
  private FluxImageViewer(Activity activity,String name,Bitmap bitmap,Runnable previous,Runnable next,Runnable onClosed){

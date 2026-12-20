@@ -142,17 +142,15 @@ final class FluxRemoteUi {
             TextView fp = uiText(tr("Отпечаток: ", "Fingerprint: ") + FluxE2ee.displayFingerprint(d.optString("fingerprint", "")), 11.5f, ui.p.muted);
             fp.setTypeface(Typeface.MONOSPACE); fp.setPadding(0, 0, 0, ui.dp(8)); card.addView(fp);
             LinearLayout row = ui.column(); row.setOrientation(LinearLayout.HORIZONTAL);
-            AppCompatButton desk = ui.button(tr("Рабочий стол", "Desktop"), true, () -> openSession(activity, did, "desktop"));
-            row.addView(desk, weight());
-            AppCompatButton term = ui.button(tr("Терминал", "Terminal"), false, () -> openSession(activity, did, "terminal"));
-            LinearLayout.LayoutParams p2 = weight(); p2.leftMargin = ui.dp(6); row.addView(term, p2);
+            String[] labels = {tr("Рабочий стол", "Desktop"), tr("Терминал", "Terminal"), tr("Файлы", "Files"), tr("Мониторинг", "Monitoring")};
+            String[] modes = {"desktop", "terminal", "files", "monitor"};
+            for (int a = 0; a < labels.length; a++) {
+                final String mode = modes[a];
+                AppCompatButton b = ui.button(labels[a], a == 0, () -> openSession(activity, did, mode));
+                b.setTextSize(12); b.setPadding(ui.dp(4), 0, ui.dp(4), 0); b.setMinHeight(ui.dp(48)); b.setSingleLine(true);
+                LinearLayout.LayoutParams lp = weight(); lp.height = ui.dp(48); if (a > 0) lp.leftMargin = ui.dp(4); row.addView(b, lp);
+            }
             card.addView(row);
-            LinearLayout row2 = ui.column(); row2.setOrientation(LinearLayout.HORIZONTAL); row2.setPadding(0, ui.dp(6), 0, 0);
-            AppCompatButton files = ui.button(tr("Файлы", "Files"), false, () -> openSession(activity, did, "files"));
-            row2.addView(files, weight());
-            AppCompatButton mon = ui.button(tr("Мониторинг", "Monitoring"), false, () -> openSession(activity, did, "monitor"));
-            LinearLayout.LayoutParams p3 = weight(); p3.leftMargin = ui.dp(6); row2.addView(mon, p3);
-            card.addView(row2);
         }
 
         ui.section(body, tr("ИСТОРИЯ СЕАНСОВ", "SESSION HISTORY"));
@@ -381,7 +379,7 @@ final class FluxRemoteUi {
 
         private AppCompatButton panelButton(String text, boolean primary, Runnable action) {
             AppCompatButton b = ui.button(text, primary, action);
-            b.setTextSize(13); b.setMinHeight(dp(42)); b.setMinimumHeight(dp(42)); b.setPadding(dp(10), dp(6), dp(10), dp(6));
+            b.setTextSize(12.5f); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setPadding(dp(10), 0, dp(10), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.rightMargin = dp(6); lp.topMargin = dp(4); b.setLayoutParams(lp);
             return b;
         }
@@ -390,10 +388,9 @@ final class FluxRemoteUi {
         private void panelTitle(String text) { TextView v = uiText(text, 13.5f, ui.p.primary); v.setTypeface(Typeface.DEFAULT_BOLD); v.setPadding(0, dp(12), 0, dp(4)); sideContent.addView(v); }
         private TextView panelText(String text, float size, int color) { TextView v = uiText(text, size, color); v.setPadding(0, dp(3), 0, dp(3)); sideContent.addView(v); return v; }
         private EditText panelEdit(String hint, String value, int inputType) {
-            EditText e = new EditText(activity); e.setHint(hint); e.setText(value == null ? "" : value); e.setTextSize(13); e.setTextColor(ui.p.text); e.setHintTextColor(ui.p.muted);
-            e.setInputType(inputType); e.setSingleLine(true); e.setPadding(dp(8), dp(6), dp(8), dp(6));
-            GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(dp(8)); bg.setColor(0xFF0B1217); bg.setStroke(dp(1), 0xFF2A3C46); e.setBackground(bg);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.topMargin = dp(4); lp.bottomMargin = dp(2); sideContent.addView(e, lp);
+            sideContent.addView(FluxSftpUi.fieldLabel(activity, hint));
+            EditText e = FluxSftpUi.inputInRow(activity, sideContent, hint, value == null ? "" : value, inputType);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)); lp.bottomMargin = dp(4); sideContent.addView(e, lp);
             return e;
         }
 

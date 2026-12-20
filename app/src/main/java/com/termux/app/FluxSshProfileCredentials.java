@@ -86,7 +86,7 @@ final class FluxSshProfileCredentials {
             input.setSaveEnabled(false);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4096)});
             if(android.os.Build.VERSION.SDK_INT>=26){input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);input.setImeOptions(input.getImeOptions()|android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);}
             input.setHint(unavailable?unavailableLabel:had?savedLabel:emptyLabel);
-            android.widget.LinearLayout passwordCard=FluxSftpUi.password(a,input);passwordCard.removeViewAt(0);passwordCard.setBackground(FluxSftpUi.shape(a,FluxSftpUi.BG,12));passwordCard.setPadding(FluxSftpUi.dp(a,8),FluxSftpUi.dp(a,6),FluxSftpUi.dp(a,8),FluxSftpUi.dp(a,6));block.addView(passwordCard);
+            android.widget.LinearLayout passwordCard=FluxSftpUi.password(a,input);passwordCard.removeViewAt(0);passwordCard.setPadding(0,0,0,0);block.addView(passwordCard);
             remember=new android.widget.CheckBox(a);remember.setText(rememberLabel);remember.setChecked(had);remember.setTextColor(FluxSftpUi.TEXT);remember.setButtonTintList(android.content.res.ColorStateList.valueOf(FluxSftpUi.ACCENT));block.addView(remember);
             heading.setTextSize(12);heading.setTextColor(FluxSftpUi.MUTED);heading.setPadding(0,FluxSftpUi.dp(a,10),0,FluxSftpUi.dp(a,8));
             parent.addView(block);

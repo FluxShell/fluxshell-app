@@ -274,13 +274,13 @@ final class FluxCodexUi {
         LinearLayout row=new LinearLayout(a);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);parent.addView(row,lp);return row;
     }
     private void compactCell(LinearLayout row,View child,float weight){
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),weight);if(row.getChildCount()>0)lp.leftMargin=dp(8);row.addView(child,lp);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),weight);if(row.getChildCount()>0)lp.leftMargin=dp(8);row.addView(child,lp);
     }
     private void spacedView(LinearLayout parent,View child,int height){
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,height);lp.topMargin=dp(8);parent.addView(child,lp);
     }
     private Button compactButton(String label,boolean primary,Runnable action){
-        Button b=design.button(label,primary,action);b.setMinHeight(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);b.setTextSize(13);b.setPadding(dp(8),dp(4),dp(8),dp(4));b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);return b;
+        Button b=design.button(label,primary,action);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);b.setTextSize(12.5f);b.setPadding(dp(6),0,dp(6),0);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);return b;
     }
     private void showChoice(String title,String[] labels,int selected,java.util.function.IntConsumer action){
         if(!visible())return;
@@ -293,7 +293,7 @@ final class FluxCodexUi {
             if(i==selected){android.widget.ImageView check=new android.widget.ImageView(a);check.setImageResource(com.termux.R.drawable.ic_flux_nav_check);check.setColorFilter(design.p.primary);row.addView(check,new LinearLayout.LayoutParams(dp(20),dp(20)));}
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);row.setMinimumHeight(dp(48));choice.body.addView(row,lp);row.setOnClickListener(v->{choice.dialog.dismiss();if(visible())action.accept(index);});
         }
-        choice.footer.setVisibility(View.VISIBLE);choice.footer.addView(compactButton(tr("Отмена","Cancel"),false,choice.dialog::dismiss),new LinearLayout.LayoutParams(-1,dp(44)));choice.show();if(!choice.dialog.isShowing()){choiceOpen=false;updateSendState();scheduleQuota();}
+        choice.footer.setVisibility(View.VISIBLE);choice.footer.addView(compactButton(tr("Отмена","Cancel"),false,choice.dialog::dismiss),new LinearLayout.LayoutParams(-1,dp(48)));choice.show();if(!choice.dialog.isShowing()){choiceOpen=false;updateSendState();scheduleQuota();}
     }
     private void chooseEffort(FluxCodexAccount.Model model){
         if(!visible())return;
@@ -387,7 +387,7 @@ final class FluxCodexUi {
         actions[0]=compactButton(tr("Выше","Up"),false,()->{String path=current[0];if(path!=null&&!path.equals("/")){int i=path.lastIndexOf(47);nav.load(i<=0?"/":path.substring(0,i));}});
         actions[1]=compactButton(tr("Выбрать","Select"),true,()->{if(current[0]!=null&&!directoryLoading){project.setText(current[0]);picker.dialog.dismiss();}});
         actions[2]=compactButton(tr("Домой","Home"),false,()->nav.load(null));
-        picker.footer.setVisibility(View.VISIBLE);LinearLayout toolbar=new LinearLayout(a);toolbar.setOrientation(LinearLayout.HORIZONTAL);for(int i=0;i<actions.length;i++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),i==1?1.4f:1f);if(i>0)lp.leftMargin=dp(8);toolbar.addView(actions[i],lp);}picker.footer.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
+        picker.footer.setVisibility(View.VISIBLE);LinearLayout toolbar=new LinearLayout(a);toolbar.setOrientation(LinearLayout.HORIZONTAL);for(int i=0;i<actions.length;i++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),i==1?1.4f:1f);if(i>0)lp.leftMargin=dp(8);toolbar.addView(actions[i],lp);}picker.footer.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
         picker.dialog.setOnDismissListener(d->{directoryOpen=false;if(!directoryLoading)finishDirectoryPicker();});picker.show();
         if(!picker.dialog.isShowing()){directoryOpen=false;finishDirectoryPicker();return;}
         String initial=project.getText().toString().trim();nav.load(initial.startsWith("/")?initial:null);
@@ -430,11 +430,12 @@ final class FluxCodexUi {
         status=ui.text(tr("Удалённый Codex • Только чтение","Remote Codex • Read-only"),13,ui.p.primary);status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);root.addView(status);
         LinearLayout summaryRow=compactRow(root);
         settingsToggle=compactButton(tr("Настройки Flux AI ▾","Flux AI settings ▾"),false,()->setSettingsExpanded(!settingsExpanded));compactCell(summaryRow,settingsToggle,3f);
-        refreshButton=iconButton(com.termux.R.drawable.ic_flux_nav_refresh,tr("Обновить лимиты","Refresh limits"),()->{if(idleUi())refreshQuota();});refreshButton.setBackground(ui.ripple(ui.p.elevated));LinearLayout.LayoutParams refreshParams=new LinearLayout.LayoutParams(dp(44),dp(44));refreshParams.leftMargin=dp(8);summaryRow.addView(refreshButton,refreshParams);
+        refreshButton=iconButton(com.termux.R.drawable.ic_flux_nav_refresh,tr("Обновить лимиты","Refresh limits"),()->{if(idleUi())refreshQuota();});refreshButton.setBackground(ui.ripple(ui.p.elevated));LinearLayout.LayoutParams refreshParams=new LinearLayout.LayoutParams(dp(48),dp(48));refreshParams.leftMargin=dp(8);summaryRow.addView(refreshButton,refreshParams);
         compactLimits=ui.text(tr("Загрузка лимитов…","Loading limits…"),12,ui.p.muted);spacedView(root,compactLimits,-2);quotaNotice=ui.text("",12,ui.p.warning);spacedView(root,quotaNotice,-2);updateQuotaNotice();
         settingsPanel=new LinearLayout(a);settingsPanel.setOrientation(LinearLayout.VERTICAL);settingsPanel.setVisibility(View.GONE);
-        spacedView(settingsPanel,compactButton(tr("Как подключить Codex","How to connect Codex"),false,()->FluxCodexSetupUi.show(a)),dp(44));
-        project=new EditText(a);project.setSingleLine(true);project.setHint("/home/user/project");project.setTextColor(ui.p.text);project.setHintTextColor(ui.p.muted);project.setTextSize(14);project.setPadding(dp(12),dp(10),dp(12),dp(10));project.setBackground(ui.shape(ui.p.surface,12));project.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);LinearLayout pathRow=compactRow(settingsPanel);compactCell(pathRow,project,2.4f);
+        spacedView(settingsPanel,compactButton(tr("Как подключить Codex","How to connect Codex"),false,()->FluxCodexSetupUi.show(a)),dp(48));
+        settingsPanel.addView(FluxSftpUi.fieldLabel(a,tr("Папка проекта","Project folder")));
+        project=new EditText(a);project.setSingleLine(true);project.setHint("/home/user/project");FluxSftpUi.styleInput(a,project);project.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);LinearLayout pathRow=compactRow(settingsPanel);compactCell(pathRow,project,2.4f);
         directoryButton=compactButton(tr("Папка","Folder"),false,this::openDirectoryPicker);compactCell(pathRow,directoryButton,1f);
         LinearLayout modelRow=compactRow(settingsPanel);accountButton=compactButton(tr("Модель","Model"),false,this::loadAccount);compactCell(modelRow,accountButton,1.3f);effortButton=compactButton(tr("Рассуждение","Reasoning"),false,()->{if(idleUi()&&selectedModel!=null)chooseEffort(selectedModel);});compactCell(modelRow,effortButton,1f);
         accountSummary=ui.text("",12,ui.p.muted);spacedView(settingsPanel,accountSummary,-2);
@@ -445,12 +446,12 @@ final class FluxCodexUi {
         TextView consent=ui.text(tr("Данные проекта могут передаваться в OpenAI.","Project data may be sent to OpenAI."),11,ui.p.muted);settingsPanel.addView(consent);
 
         historyButton=iconButton(com.termux.R.drawable.ic_flux_nav_history,tr("История","History"),this::openHistory);historyButton.setEnabled(historyScope!=null&&FluxCodexHistoryKey.supported());
-        diffButton=compactButton(tr("Изменения (0)","Changes (0)"),false,()->FluxCodexDiffViewer.show(a,diffStore.snapshot(),"ru".equals(Locale.getDefault().getLanguage())));diffButton.setEnabled(false);spacedView(settingsPanel,diffButton,dp(44));
+        diffButton=compactButton(tr("Изменения (0)","Changes (0)"),false,()->FluxCodexDiffViewer.show(a,diffStore.snapshot(),"ru".equals(Locale.getDefault().getLanguage())));diffButton.setEnabled(false);spacedView(settingsPanel,diffButton,dp(48));
         conversation=new LinearLayout(a);conversation.setOrientation(LinearLayout.VERTICAL);chat.addView(conversation,new LinearLayout.LayoutParams(-1,-2));scroll=screen.scroll;
-        activityToggle=compactButton(tr("Действия агента ▸","Agent activity ▸"),false,()->{boolean show=activityScroll.getVisibility()!=View.VISIBLE;activityScroll.setVisibility(show?View.VISIBLE:View.GONE);activityToggle.setText(show?tr("Действия агента ▾","Agent activity ▾"):tr("Действия агента ▸","Agent activity ▸"));});spacedView(chat,activityToggle,dp(44));activityToggle.setVisibility(View.GONE);
+        activityToggle=compactButton(tr("Действия агента ▸","Agent activity ▸"),false,()->{boolean show=activityScroll.getVisibility()!=View.VISIBLE;activityScroll.setVisibility(show?View.VISIBLE:View.GONE);activityToggle.setText(show?tr("Действия агента ▾","Agent activity ▾"):tr("Действия агента ▸","Agent activity ▸"));});spacedView(chat,activityToggle,dp(48));activityToggle.setVisibility(View.GONE);
         activityScroll=new ScrollView(a);activityText=ui.text("",12,ui.p.text);activityText.setLineSpacing(dp(3),1f);activityText.setTextIsSelectable(true);activityText.setPadding(dp(12),dp(8),dp(12),dp(8));activityScroll.setBackground(ui.shape(ui.p.elevated,14));activityScroll.addView(activityText);activityScroll.setVisibility(View.GONE);chat.addView(activityScroll,new LinearLayout.LayoutParams(-1,dp(140)));
         screen.footer.setVisibility(View.VISIBLE);screen.footer.setPadding(dp(12),dp(6),dp(12),dp(8));screen.footer.setBackgroundColor(ui.p.background);
-        prompt=new EditText(a);prompt.setHint(tr("Напишите задачу...","Describe a task..."));prompt.setTextColor(ui.p.text);prompt.setHintTextColor(ui.p.muted);prompt.setTextSize(15);prompt.setPadding(dp(12),dp(8),dp(12),dp(8));prompt.setBackground(ui.shape(ui.p.elevated,20));prompt.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);prompt.setMinLines(1);prompt.setMaxLines(5);prompt.setMinHeight(dp(48));prompt.setGravity(Gravity.CENTER_VERTICAL);prompt.setIncludeFontPadding(false);
+        prompt=new EditText(a);prompt.setHint(tr("Напишите задачу...","Describe a task..."));FluxSftpUi.styleInput(a,prompt);prompt.setBackground(FluxSftpUi.shapeStroke(a,ui.p.elevated,16,0xFF2A3535));prompt.setPadding(dp(12),dp(8),dp(12),dp(8));prompt.setTextSize(14);prompt.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);prompt.setMinLines(1);prompt.setMaxLines(5);prompt.setMinHeight(dp(48));prompt.setGravity(Gravity.CENTER_VERTICAL);prompt.setIncludeFontPadding(false);
         LinearLayout controls=new LinearLayout(a);controls.setOrientation(LinearLayout.HORIZONTAL);controls.setGravity(Gravity.BOTTOM);screen.footer.addView(controls,new LinearLayout.LayoutParams(-1,-2));
         controls.addView(prompt,new LinearLayout.LayoutParams(0,-2,1));
         stop=compactButton("■",false,this::interrupt);stop.setContentDescription(tr("Остановить","Stop"));stop.setEnabled(false);LinearLayout.LayoutParams stopParams=new LinearLayout.LayoutParams(dp(48),dp(48));stopParams.leftMargin=dp(8);controls.addView(stop,stopParams);
@@ -459,10 +460,10 @@ final class FluxCodexUi {
         FluxSftpUi.actionIcon(a,diffButton,com.termux.R.drawable.ic_flux_nav_code,ui.p.primary,false);
         FluxSftpUi.actionIcon(a,activityToggle,com.termux.R.drawable.ic_flux_nav_terminal,ui.p.primary,false);
         
-        LinearLayout header=(LinearLayout)screen.root.getChildAt(0);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(8),dp(4),dp(12),dp(4));header.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(44)));
-        header.addView(newDialogButton,new LinearLayout.LayoutParams(dp(44),dp(44)));
-        header.addView(historyButton,new LinearLayout.LayoutParams(dp(44),dp(44)));
-        Button settings=iconButton(com.termux.R.drawable.ic_settings,tr("Настройки","Settings"),this::showSettings);header.addView(settings,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        LinearLayout header=(LinearLayout)screen.root.getChildAt(0);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(8),dp(4),dp(12),dp(4));header.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        header.addView(newDialogButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        header.addView(historyButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        Button settings=iconButton(com.termux.R.drawable.ic_settings,tr("Настройки","Settings"),this::showSettings);header.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));
         spacedView(settingsPanel,compactButton(tr("Завершить AI-сессию","End AI session"),false,this::confirmEndSession),dp(48));
         updateSettingsTitle();
         updateSendState();screen.dialog.setOnDismissListener(d->{savedScrollY=scroll.getScrollY();followOnReturn=nearBottom();screenAttached=false;if(approvalDialog!=null)approvalDialog.dismiss();if(!visible())close();});screen.show();screenAttached=screen.dialog.isShowing();if(!screenAttached)close();else loadInitialAccount();

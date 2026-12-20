@@ -2,7 +2,7 @@
 
 All components build offline from local sources after dependencies are cached. Never put signing passwords, keystores, `.env` files or API keys into the repository or command history.
 
-## Android (`0.1.0-alpha.4.5.6`, versionCode 31)
+## Android (`0.1.0-alpha.4.5.7`, versionCode 32)
 Requirements: JDK 17+ (Java 21 recommended for F-Droid), Android SDK 36, NDK (for native helpers/bootstrap), `ANDROID_HOME` set.
 ```bash
 bash scripts/fetch-flux-bootstrap.sh     # pinned bootstrap archive (SHA-256 verified, *.zip is git-ignored)

@@ -108,23 +108,23 @@ final class FluxSyncV2Ui {
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(activity);
         c.setOrientation(LinearLayout.VERTICAL);
-        int pad = ui.dp(14);
-        c.setPadding(pad, pad, pad, pad);
+        int padX = ui.dp(12), padY = ui.dp(10);
+        c.setPadding(padX, padY, padX, padY);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(ui.p.surface); bg.setCornerRadius(ui.dp(14)); bg.setStroke(ui.dp(1), ui.p.border);
         c.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = ui.dp(12);
+        lp.bottomMargin = ui.dp(8);
         body.addView(c, lp);
         return c;
     }
     private TextView title(LinearLayout parent, String text) {
-        TextView v = new TextView(activity); v.setText(text); v.setTextSize(15); v.setTypeface(Typeface.DEFAULT_BOLD); v.setTextColor(ui.p.text);
+        TextView v = new TextView(activity); v.setText(text); v.setTextSize(14); v.setTypeface(Typeface.DEFAULT_BOLD); v.setTextColor(ui.p.text);
         parent.addView(v); return v;
     }
     private TextView label(LinearLayout parent, String text, int color, float size) {
         TextView v = new TextView(activity); v.setText(text); v.setTextSize(size); v.setTextColor(color);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.topMargin = ui.dp(6);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.topMargin = ui.dp(4);
         parent.addView(v, lp); return v;
     }
     private TextView formLabel(LinearLayout parent, String text) {
@@ -245,11 +245,11 @@ final class FluxSyncV2Ui {
             TextView codeView = label(c, code.substring(0, 3) + " " + code.substring(3), ui.p.primary, 30);
             codeView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             try {
-                android.graphics.Bitmap qr = qrBitmap(FluxSyncV2.qrPayload(activity), dpQr(200));
+                android.graphics.Bitmap qr = qrBitmap(FluxSyncV2.qrPayload(activity), dpQr(156));
                 if (qr != null) {
                     android.widget.ImageView qrView = new android.widget.ImageView(activity);
                     qrView.setImageBitmap(qr); qrView.setAdjustViewBounds(true);
-                    LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(dpQr(200), dpQr(200)); qlp.topMargin = ui.dp(8); qlp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+                    LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(dpQr(156), dpQr(156)); qlp.topMargin = ui.dp(8); qlp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
                     c.addView(qrView, qlp);
                     label(c, tr("QR-код привязки (fluxshell://pair…): компьютер может вставить эту ссылку, либо отсканируйте QR-код компьютера в разделе «Добавить устройство».", "Pairing QR code (fluxshell://pair…): a computer can paste this link, or scan the computer's QR code in \"Add device\"."), ui.p.muted, 11f);
                 }

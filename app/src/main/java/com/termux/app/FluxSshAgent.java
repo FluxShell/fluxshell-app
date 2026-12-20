@@ -45,7 +45,7 @@ final class FluxSshAgent {
   new Thread(()->{int r=status(a);a.runOnUiThread(()->{
    if(!dialog.isShowing()||a.isFinishing()||a.isDestroyed())return;
    label.setText(r==0?"Агент активен · ключи загружены":r==1?"Нет доступных ключей или агент заблокирован":r==2?"Агент недоступен":"Статус неизвестен");
-   label.setTextColor(r==0?0xFF34D399:r==1?0xFFFBBF24:r==2?0xFFF87171:0xFF98A6A1);
+   FluxDesignTokens.Palette palette=FluxSftpUi.palette(a);label.setTextColor(r==0?palette.primary:r==1?palette.warning:r==2?palette.error:palette.muted);
    label.postDelayed(()->watch(a,dialog,label),3000);
   });},"FluxAgentStatus").start();
  }
