@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <Version>0.1.0-alpha.8.4</Version>
-    <FileVersion>0.1.0.84</FileVersion>
+    <Version>0.1.0-alpha.8.7</Version>
+    <FileVersion>0.1.0.87</FileVersion>
     <ApplicationIcon>Assets\fluxshell.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>

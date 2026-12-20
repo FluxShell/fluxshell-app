@@ -793,13 +793,20 @@ final class FluxSyncV2 {
             String relayUrl = effectiveRelayUrl(st);
             if (relayUrl.isEmpty()) { res.error = errors.isEmpty() ? "relay_not_configured" : errors + ",relay_not_configured"; recordError(c, device, "", res.error); return res; }
             ensureChannel(c);
-            if (channel == null || !channel.isConnected()) { res.error = (errors.isEmpty() ? "" : errors + ",") + "relay_offline"; recordError(c, device, "relay", res.error); return res; }
+            FluxRelayV2.Channel ch = channel;
+            if (ch == null) { res.error = (errors.isEmpty() ? "" : errors + ",") + "not_signed_in"; recordError(c, device, "relay", res.error); return res; }
+            if (!ch.waitConnected(12000)) {
+                String le = ch.lastError();
+                String reason = ch.isRevoked() || "unauthorized".equals(le) || "revoked".equals(le) ? ("unauthorized".equals(le) ? "unauthorized" : "revoked")
+                    : ("too_many_connections".equals(le) || "auth_failed".equals(le) || "auth_required".equals(le)) ? le : "relay_offline";
+                res.error = (errors.isEmpty() ? "" : errors + ",") + reason; recordError(c, device, "relay", res.error); return res;
+            }
             String target = resolveRelayTarget(c, device);
             if (target.isEmpty()) { res.error = "peer_not_registered_on_relay"; recordError(c, device, "relay", res.error); return res; }
             CountDownLatch latch = new CountDownLatch(1); java.util.concurrent.atomic.AtomicReference<Feedback> ref = new java.util.concurrent.atomic.AtomicReference<>();
             pendingAcks.put(requestId, new Object[]{latch, ref});
             try {
-                if (!channel.send(target, FluxSyncCrypto.base64(FluxSyncJson.utf8(envJson)), true)) throw new FluxRelayV2.RelayException("relay_error");
+                if (!ch.send(target, FluxSyncCrypto.base64(FluxSyncJson.utf8(envJson)), true)) throw new FluxRelayV2.RelayException("relay_error");
                 boolean got = latch.await(20, TimeUnit.SECONDS);
                 if (!got) {
                     pendingAcks.remove(requestId);

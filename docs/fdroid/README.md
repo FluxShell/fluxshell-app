@@ -38,3 +38,9 @@ Public package source snapshot: https://github.com/FluxShell/fluxshell-packages/
 
 - F-Droid builds use `-PfluxshellFdroid=true` (`FLUX_SELF_UPDATE=false`): in-app update checks/downloads are disabled and the app never installs APKs from the update manifest.
 - The release build's update endpoint `https://fluxshell.github.io/fluxshell-repository/app-update.json` remains schema 1 and points to Android `0.1.0-alpha.4.5.4` (versionCode 29); explicit alpha/stable channels are in `app-update-alpha.json`, `app-update-stable.json` and `update-channels.json` (see `docs/UPDATE-MANIFESTS.md`).
+
+
+## Alpha 4.5.5 update (Android 0.1.0-alpha.4.5.5, versionCode 30)
+
+- F-Droid-compatible root structure is unchanged; sources include Relay client error/reconnect fixes. F-Droid build: `./gradlew -PfluxshellFdroid=true :app:assembleRelease` (self-update disabled). QA builds use `-PfluxshellQa=true` (separate `com.fluxshell.qa` applicationId) and are not intended for F-Droid.
+- GitHub Releases APK `FluxShell-0.1.0-alpha.4.5.5-arm64.apk` is signed with the existing FluxShell release certificate (`ac3a688b…b555f`, v1/v2/v3), not with the F-Droid key. No keystore or password is included.

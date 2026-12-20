@@ -282,7 +282,7 @@ public partial class ProfileDialog : Window
             return;
         }
         Guid? jumpId = (JumpCombo.SelectedItem as JumpChoice)?.Id;
-        if (jumpId == existing?.Id)
+        if (existing is not null && jumpId == existing.Id)
         {
             ShowError(T("Профиль не может быть ProxyJump для самого себя.", "A profile cannot be its own ProxyJump."));
             return;

@@ -110,3 +110,10 @@ This report describes what was implemented, how it was verified, and what remain
 - **Windows UpdateService:** манифест загружается только по HTTPS с `https://fluxshell.github.io/fluxshell-repository/` без редиректов; проверяются `schema=1`, `product=FluxShell.Desktop`, канал, версия, URL только `https://github.com/FluxShell/fluxshell-releases/releases/download/...`, имя файла `FluxShell-<version>-Setup-x64.exe`, размер (≤512 МБ) и SHA-256 (64 hex). Загрузка разрешена только по официальному HTTPS-префиксу; при скачивании проверяются Content-Length/фактический размер и SHA-256; частичный файл `.part` удаляется при ошибке. Автоматическая установка/запуск отсутствуют; запуск установщика — только после отдельного нажатия пользователя. Наличие Authenticode определяется и показывается; alpha-установщики не подписаны, поэтому обязательна проверка SHA-256.
 - **Android:** существующая проверка (size, SHA-256, package, versionCode/versionName, сертификат подписи) сохранена. Манифест `app-update.json` сохраняет schema 1 и legacy-совместимость; каналы alpha/stable разделены, stable не содержит релиза и не может указывать на prerelease. F-Droid-вариант не использует self-update.
 - Секреты в манифестах отсутствуют (только публичные версии, SHA-256, публичные URL GitHub Releases). Конфигурация VPS, пароли, токены, базы данных и приватные ключи не публикуются.
+
+
+## 10. Addendum — Relay 1.0.1 / Android 4.5.5 / Desktop 8.7
+
+- Устранена утечка WSS-соединений на Relay (закрытые соединения не удалялись из `online`, приводя к `too_many_connections`); исправление не ослабляет TLS/E2EE/авторизацию.
+- Клиенты теперь явно показывают `too_many_connections`/ошибки авторизации, корректно переподключаются после временного `admin_disconnect` и ждут `hello` перед Relay-синхронизацией; E2EE-проверки и подтверждение Remote-сеанса не изменены.
+- QA-сборка Android (`-PfluxshellQa=true`, `com.fluxshell.qa`) использует отдельный applicationId и тестовый ключ, не затрагивает основное приложение и релизный сертификат; в релиз не входит.

@@ -1,4 +1,4 @@
-; FluxShell Desktop 0.1.0-alpha.8.4 - Windows x64 installer (Inno Setup 7)
+; FluxShell Desktop 0.1.0-alpha.8.7 - Windows x64 installer (Inno Setup 7)
 ; Self-contained payload (bundled .NET 10 runtime), RU/EN UI, per-machine install.
 ; User settings live outside {app} and are intentionally preserved on update/uninstall.
 
@@ -7,10 +7,10 @@
 #endif
 ; Version/setup name/output dir can be overridden with ISCC /D switches for a future release.
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0-alpha.8.4"
+  #define MyAppVersion "0.1.0-alpha.8.7"
 #endif
 #ifndef MyVersionInfoVersion
-  #define MyVersionInfoVersion "0.1.0.84"
+  #define MyVersionInfoVersion "0.1.0.87"
 #endif
 #ifndef MyAppPublisher
   #define MyAppPublisher "FluxShell"
@@ -23,10 +23,10 @@
   #define MyAppId "{{4A61CAE0-C215-4D59-9DE5-7E9C45437E28}"
 #endif
 #ifndef MyAppSetupName
-  #define MyAppSetupName "FluxShell-0.1.0-alpha.8.4-Setup-x64"
+  #define MyAppSetupName "FluxShell-0.1.0-alpha.8.7-Setup-x64"
 #endif
 #ifndef MyAppOutputDir
-  #define MyAppOutputDir "..\artifacts\0.1.0-alpha.8.4"
+  #define MyAppOutputDir "..\artifacts\0.1.0-alpha.8.7"
 #endif
 
 [Setup]

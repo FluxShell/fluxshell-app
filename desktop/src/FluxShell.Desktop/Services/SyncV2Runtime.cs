@@ -363,7 +363,16 @@ internal sealed class SyncV2Runtime : IAsyncDisposable
             if (mode == "auto" && official && !state.AllowCloudInAuto) return Fail(device, "", manual, errors.Length > 0 ? errors + ",cloud_not_allowed_in_auto" : "cloud_not_allowed_in_auto");
             if (official && string.IsNullOrEmpty(RelayApi.OfficialCloudUrl)) return Fail(device, "", manual, "cloud_not_configured");
             EnsureRelayChannel();
-            if (relay is null || !relay.Connected) return Fail(device, "relay", manual, errors.Length > 0 ? errors + ",relay_offline" : "relay_offline");
+            var channel = relay;
+            if (channel is null)
+                return Fail(device, "relay", manual, errors.Length > 0 ? errors + ",not_signed_in" : "not_signed_in");
+            if (!await channel.WaitConnectedAsync(TimeSpan.FromSeconds(12), ct))
+            {
+                string reason = channel.Revoked || channel.LastError is "unauthorized" or "revoked"
+                    ? (channel.LastError == "unauthorized" ? "unauthorized" : "revoked")
+                    : channel.LastError is "too_many_connections" or "auth_failed" or "auth_required" ? channel.LastError : "relay_offline";
+                return Fail(device, "relay", manual, errors.Length > 0 ? errors + "," + reason : reason);
+            }
 
             string? relayTarget = await ResolveRelayTargetAsync(device, ct);
             if (string.IsNullOrEmpty(relayTarget)) return Fail(device, "relay", manual, "peer_not_registered_on_relay");
@@ -371,14 +380,14 @@ internal sealed class SyncV2Runtime : IAsyncDisposable
             var swRelay = Stopwatch.StartNew();
             try
             {
-                await relay.SendAsync(relayTarget, envBytes, store: true, ct);
+                await channel.SendAsync(relayTarget, envBytes, store: true, ct);
             }
             catch (RelayException e)
             {
                 engine.CancelAckWaiter(requestId);
                 return Fail(device, "relay", manual, e.Code);
             }
-            MarkStats(device, "relay", "connected", "", relay.RttMs, true, envBytes.Length, 0);
+            MarkStats(device, "relay", "connected", "", channel.RttMs, true, envBytes.Length, 0);
             try
             {
                 var fb = await waiter.WaitAsync(TimeSpan.FromSeconds(20), ct);
@@ -396,7 +405,7 @@ internal sealed class SyncV2Runtime : IAsyncDisposable
                 engine.CancelAckWaiter(requestId);
                 string summary = T("Зашифрованные данные доставлены на Relay, ответ ожидается", "Encrypted data delivered to Relay, awaiting response");
                 RecordHistory(device, "outgoing", "relay", "sent", summary, 0);
-                MarkStats(device, "relay", "delivered", summary, relay.RttMs, true);
+                MarkStats(device, "relay", "delivered", summary, channel.RttMs, true);
                 Changed?.Invoke();
                 return new SyncOutcome { Ok = true, Transport = "relay", Summary = summary };
             }

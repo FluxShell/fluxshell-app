@@ -31,6 +31,8 @@ android {
     }
 
     defaultConfig {
+        def qaBuild = project.findProperty("fluxshellQa") == "true"
+        buildConfigField "String", "FLUXSHELL_PACKAGE_NAME", qaBuild ? "\"com.fluxshell.qa\"" : "\"com.fluxshell\""
         compileSdkVersion project.properties.compileSdkVersion.toInteger()
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
@@ -40,6 +42,10 @@ android {
                 cppFlags ''
             }
         }
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

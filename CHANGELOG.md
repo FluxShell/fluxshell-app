@@ -2,6 +2,21 @@
 
 Все версии ниже — предварительные (alpha). Даты указаны по UTC.
 
+## Relay 1.0.1 — 2026-12-20
+- **Исправлена утечка WSS-соединений:** `WsConnection.#finish()` не эмитил `close` при уже установленном `closed=true`; закрытые сокеты навсегда оставались в `hub.online`. После 8 соединений сервер отвечал `too_many_connections`, а клиенты показывали `relay_offline`. Теперь `#finish` использует отдельный флаг `finished` и вызывается при `close()` и обработке close-кадра.
+- Проверено: `node --test tests/` 14/14; graceful-close освобождает соединение; реальные Desktop 8.7 и Android 4.5.5 подключаются и обмениваются данными. Версия health: `1.0.1`.
+
+## Desktop 0.1.0-alpha.8.7 — 2026-12-20
+- **Исправлено создание нового SSH-профиля:** проверка `jumpId == existing?.Id` при `existing == null` (`null == null`) всегда показывала ошибку «Профиль не может быть ProxyJump для самого себя»; теперь проверка выполняется только для существующего профиля.
+- Relay-клиент: обработка `too_many_connections` / `auth_failed` / `auth_required` с понятными сообщениями; `admin_disconnect` запускает автоматическое переподключение; перед Relay-синхронизацией канал ожидает `hello` до 12 с.
+- `Checks.dll --fast`: 178 PASS / 0 FAIL. Реальный QA: Sync 2.0 и Remote Android→Windows через Relay — PASS.
+
+## Android 0.1.0-alpha.4.5.5 — 2026-12-20 (versionCode 30)
+- Relay-клиент: обработка `too_many_connections` / `auth_failed` / `auth_required` (больше не маскируются под `relay_offline`), понятные сообщения; `admin_disconnect` → автоматическое переподключение; ожидание WSS `hello` до 12 с перед Relay-синхронизацией.
+- Включает исправления 4.5.4 (`https_required`, сохранение URL Relay, нестандартный HTTPS-порт).
+- Поддержка QA-сборки с `-PfluxshellQa=true` (applicationId `com.fluxshell.qa`) для параллельного изолированного тестирования; release-сборка по умолчанию не изменена. Сборка подписана существующим сертификатом FluxShell.
+- Реальные проверки: физическое устройство iQOO I2405 (Android 15), QA-сборка 4.5.5 — Sync 2.0 Android↔Windows через Relay (двустороннее применение профилей) и Remote Android→Windows через Relay — PASS.
+
 ## Android 0.1.0-alpha.4.5.4 — 2026-12-19 (versionCode 29)
 - **Исправлено:** ошибка `https_required` при входе в Self-hosted Relay. Поле «HTTPS-адрес Relay» теперь сохраняется перед входом, регистрацией, загрузкой списка устройств и при потере фокуса. Ранее вход мог выполниться с пустым сохранённым URL, и `FluxRelayV2.normalizeBase("")` возвращал `https_required`.
 - Пустой URL теперь даёт понятную ошибку `relay_not_configured`; добавлены понятные тексты для `https_required` и `bad_url`.

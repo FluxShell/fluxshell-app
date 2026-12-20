@@ -27,7 +27,7 @@ public partial class MainWindow : Window, IRemoteHostShell
     void IRemoteHostShell.Notify(string title, string message) => Notify(title, message);
     bool IRemoteHostShell.Confirm(string title, string message, string confirmLabel) => Confirm(title, message, confirmLabel);
 
-    internal const string AppVersion = "0.1.0-alpha.8.4";
+    internal const string AppVersion = "0.1.0-alpha.8.7";
 
     readonly string statePath = ResolveStatePath();
 

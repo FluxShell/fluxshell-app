@@ -15,7 +15,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,32}$/;
 const LIMIT_FIELDS = ['max_devices', 'max_connections', 'max_mailbox_bytes', 'max_stored_messages', 'daily_traffic_bytes', 'msg_rate_per_sec'];
 

@@ -4,12 +4,12 @@ Base URL: `https://fluxshell.github.io/fluxshell-repository/` (project GitHub Pa
 
 ## Channels
 
-- `alpha` — prerelease builds: Android `0.1.0-alpha.4.5.4` (versionCode 29), Windows `0.1.0-alpha.8.4`.
+- `alpha` — prerelease builds: Android `0.1.0-alpha.4.5.5` (versionCode 30), Windows `0.1.0-alpha.8.7`.
 - `stable` — stable builds only; currently `available: false` for both platforms (no stable release yet). Stable manifests never reference prerelease artifacts.
 
 ## Android (`FluxUpdater`, backward compatible)
 
-- `app-update.json` — legacy endpoint read by existing app builds (`schema: 1`, `packageName: "com.fluxshell"`, `channel: "alpha"`, `versionCode`, `versionName`, `size`, `sha256`, `notes`; extra fields `url`, `releaseUrl`, `available`, `publishedAt` are ignored by old parsers). Updated to versionCode 29 / `0.1.0-alpha.4.5.4`.
+- `app-update.json` — legacy endpoint read by existing app builds (`schema: 1`, `packageName: "com.fluxshell"`, `channel: "alpha"`, `versionCode`, `versionName`, `size`, `sha256`, `notes`; extra fields `url`, `releaseUrl`, `available`, `publishedAt` are ignored by old parsers). Updated to versionCode 30 / `0.1.0-alpha.4.5.5`.
 - Legacy manifests without `schema`/`packageName` remain parseable for checking but cannot authorize an update (`Legacy manifest cannot authorize an update`).
 - `app-update-alpha.json` — same as alpha endpoint; `app-update-stable.json` — stable channel (`available: false`).
 - APK URL is derived as `https://github.com/FluxShell/fluxshell-releases/releases/download/v<versionName>/FluxShell-<versionName>-arm64.apk`; `FluxUpdater` verifies size, SHA-256, package name, versionCode/versionName and signing certificate before offering install. Installation requires user confirmation.

@@ -31,6 +31,7 @@ export class WsConnection extends EventEmitter {
     this.fragmentSize = 0;
     this.fragmentOpcode = 0;
     this.closed = false;
+    this.finished = false;
     this.alive = true;
     this.isAliveCheck = true;
     this.data = {};
@@ -40,7 +41,8 @@ export class WsConnection extends EventEmitter {
   }
 
   #finish() {
-    if (this.closed) return;
+    if (this.finished) return;
+    this.finished = true;
     this.closed = true;
     this.emit('close');
   }
@@ -67,6 +69,7 @@ export class WsConnection extends EventEmitter {
     } catch { /* ignore */ }
     this.closed = true;
     try { this.socket.end(); } catch { /* ignore */ }
+    this.#finish();
     setTimeout(() => { try { this.socket.destroy(); } catch { /* ignore */ } }, 1000).unref?.();
   }
 
@@ -107,6 +110,7 @@ export class WsConnection extends EventEmitter {
         if (opcode === 0x8) { // close
           if (!this.closed) { try { this.socket.write(encodeFrame(0x8, payload.subarray(0, 2))); } catch { /* ignore */ } }
           this.closed = true; try { this.socket.end(); } catch { /* ignore */ }
+          this.#finish();
           return;
         }
         if (opcode === 0x9) { this.pong(payload); continue; }

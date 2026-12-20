@@ -36,6 +36,7 @@ internal static class SyncText
             "cloud_not_allowed_in_auto" => russian ? "Переход на официальный сервер в режиме AUTO запрещён без согласия" : "Switching to official cloud in AUTO requires explicit consent",
             "relay_not_configured" => russian ? "Сервер подключения не настроен" : "Relay server is not configured",
             "relay_offline" => russian ? "Нет соединения с Relay" : "Relay is offline",
+            "auth_failed" or "auth_required" => russian ? "Relay отклонил авторизацию устройства — войдите заново" : "Relay rejected device authorization — sign in again",
             "relay_timeout" => russian ? "Relay не ответил вовремя" : "Relay timed out",
             "peer_not_registered_on_relay" => russian ? "Устройство не зарегистрировано на Relay под этой учётной записью" : "Device is not registered on the Relay under this account",
             "relay_not_configured " => russian ? "Relay не настроен" : "Relay not configured",

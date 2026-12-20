@@ -43,24 +43,25 @@ android {
     }
 
     defaultConfig {
+        def qaBuild = project.findProperty("fluxshellQa") == "true"
         buildConfigField "boolean", "FLUX_SELF_UPDATE", (project.findProperty("fluxshellFdroid") == "true" ? "false" : "true")
-        applicationId "com.fluxshell"
+        applicationId qaBuild ? "com.fluxshell.qa" : "com.fluxshell"
 
         ndk {
             abiFilters "arm64-v8a"
         }
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 29
-        versionName "0.1.0-alpha.4.5.4"
+        versionCode 30
+        versionName "0.1.0-alpha.4.5.5"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
 
         buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"" + project.ext.packageVariant + "\"" // Used by TermuxApplication class
 
-        manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.fluxshell"
-        manifestPlaceholders.TERMUX_APP_NAME = "FluxShell"
+        manifestPlaceholders.TERMUX_PACKAGE_NAME = qaBuild ? "com.fluxshell.qa" : "com.fluxshell"
+        manifestPlaceholders.TERMUX_APP_NAME = qaBuild ? "FluxShell QA" : "FluxShell"
         manifestPlaceholders.TERMUX_API_APP_NAME = "Termux:API"
         manifestPlaceholders.TERMUX_BOOT_APP_NAME = "Termux:Boot"
         manifestPlaceholders.TERMUX_FLOAT_APP_NAME = "Termux:Float"

@@ -140,6 +140,7 @@ internal sealed class RelayChannel : IAsyncDisposable
     readonly object ackLock = new();
     readonly Dictionary<string, TaskCompletionSource<(bool Delivered, bool Stored)>> acks = new(StringComparer.Ordinal);
     readonly CancellationTokenSource lifetime = new();
+    readonly SemaphoreSlim reconnectWake = new(0, 1);
     ClientWebSocket? socket;
     Task? loop;
     long bytesSent, bytesReceived;
@@ -162,6 +163,29 @@ internal sealed class RelayChannel : IAsyncDisposable
     }
 
     internal void Start() { loop ??= Task.Run(() => RunAsync(lifetime.Token)); }
+
+    /// <summary>Interrupts the reconnect backoff so the next connection attempt starts immediately.</summary>
+    internal void Wake()
+    {
+        try { if (reconnectWake.CurrentCount == 0) reconnectWake.Release(); } catch (SemaphoreFullException) { } catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Waits until the channel has received the server "hello" (authenticated) or the timeout expires.</summary>
+    internal async Task<bool> WaitConnectedAsync(TimeSpan timeout, CancellationToken ct = default)
+    {
+        if (Connected) return true;
+        if (loop is null) Start();
+        Wake();
+        var deadline = DateTime.UtcNow + timeout;
+        var lastWake = DateTime.UtcNow;
+        while (!Connected && !Revoked && DateTime.UtcNow < deadline && !ct.IsCancellationRequested)
+        {
+            try { await Task.Delay(100, ct); }
+            catch (OperationCanceledException) { break; }
+            if ((DateTime.UtcNow - lastWake).TotalSeconds >= 1) { lastWake = DateTime.UtcNow; Wake(); }
+        }
+        return Connected;
+    }
 
     Uri BuildWsUri()
     {
@@ -199,7 +223,7 @@ internal sealed class RelayChannel : IAsyncDisposable
                 if (ReferenceEquals(socket, ws)) socket = null;
             }
             if (ct.IsCancellationRequested || Revoked) break;
-            try { await Task.Delay(delayMs, ct); } catch (OperationCanceledException) { break; }
+            try { await reconnectWake.WaitAsync(delayMs, ct); } catch (OperationCanceledException) { break; }
             delayMs = Math.Min(delayMs * 2, 30000);
         }
     }
@@ -227,6 +251,7 @@ internal sealed class RelayChannel : IAsyncDisposable
             {
                 case "hello":
                     Connected = true; LastError = ""; StateChanged?.Invoke();
+                    while (reconnectWake.Wait(0)) { /* drain stale wake-ups after a successful connect */ }
                     _ = MeasureRttAsync(ws);
                     break;
                 case "deliver":
@@ -248,14 +273,22 @@ internal sealed class RelayChannel : IAsyncDisposable
                     string id = RelayApi.GetString(root, "id");
                     string code = RelayApi.GetString(root, "error");
                     if (!string.IsNullOrEmpty(id)) CompleteAck(id, (false, false), code);
-                    if (code is "unauthorized" or "revoked") { Revoked = true; LastError = code; }
+                    else if (code is "unauthorized" or "revoked") { Revoked = true; LastError = code; }
+                    else if (!string.IsNullOrEmpty(code)) { LastError = code; StateChanged?.Invoke(); }
                     break;
                 case "pong":
                     if (root.TryGetProperty("ts", out var tsEl) && tsEl.TryGetInt64(out long sent))
                         Volatile.Write(ref rttMs, (int)Math.Max(0, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - sent));
                     break;
                 case "event":
-                    if (RelayApi.GetString(root, "event") == "force-disconnect") { Revoked = true; LastError = "revoked"; }
+                    if (RelayApi.GetString(root, "event") == "force-disconnect")
+                    {
+                        // Terminal reasons stop reconnecting; admin_disconnect (temporary kick/reload) must reconnect automatically.
+                        string reason = RelayApi.GetString(root, "reason");
+                        bool terminal = reason is "revoked" or "keys_rotated" or "account_deleted" or "unauthorized";
+                        if (terminal) { Revoked = true; LastError = reason == "unauthorized" ? "unauthorized" : "revoked"; }
+                        else { LastError = ""; }
+                    }
                     break;
             }
         }
@@ -335,6 +368,6 @@ internal sealed class RelayChannel : IAsyncDisposable
         lifetime.Cancel();
         try { socket?.Abort(); } catch { }
         if (loop is not null) { try { await loop.WaitAsync(TimeSpan.FromSeconds(2)); } catch { } }
-        lifetime.Dispose(); sendLock.Dispose();
+        lifetime.Dispose(); sendLock.Dispose(); reconnectWake.Dispose();
     }
 }

@@ -2,7 +2,7 @@
 
 All components build offline from local sources after dependencies are cached. Never put signing passwords, keystores, `.env` files or API keys into the repository or command history.
 
-## Android (`0.1.0-alpha.4.5.4`, versionCode 29)
+## Android (`0.1.0-alpha.4.5.5`, versionCode 30)
 Requirements: JDK 17+ (Java 21 recommended for F-Droid), Android SDK 36, NDK (for native helpers/bootstrap), `ANDROID_HOME` set.
 ```bash
 bash scripts/fetch-flux-bootstrap.sh     # pinned bootstrap archive (SHA-256 verified, *.zip is git-ignored)
@@ -19,7 +19,7 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs FluxShell-<versi
 ```
 Certificate SHA-256 fingerprint of the existing FluxShell signing key: `ac3a688b867bce138ab9c43140e28a850919b8d44eca7bf1106920581e8b555f`.
 
-## Windows Desktop (`0.1.0-alpha.8.4`)
+## Windows Desktop (`0.1.0-alpha.8.7`)
 Requirements: Windows 10/11 x64, .NET 10 SDK (or .NET SDK 10.0.405+), Inno Setup 7 for the installer.
 ```powershell
 dotnet build desktop/src/FluxShell.Desktop/FluxShell.Desktop.csproj -c Release -r win-x64 --self-contained true
@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File desktop/installer/build-installer.ps1
 ```
 `build-installer.ps1` expects the local layout `FluxShell-Desktop/source` (this repo root equivalent), `.dotnet`, `.nuget`, `tools/inno-setup-7.1.1` next to it and writes artifacts to `artifacts/<version>/`. Relay integration checks in `Checks` need a local Relay URL in `FLUX_TEST_RELAY_URL` (optional; otherwise skipped). `RemoteHostChecks` is the isolated integration host used with a Java protocol harness; it is not shipped in the app.
 
-## Relay (`1.0.0`)
+## Relay (`1.0.1`)
 Requirements: Node.js 22.5+ (Docker image uses Node 24), no npm dependencies; or Docker Engine + Compose.
 ```bash
 cd relay

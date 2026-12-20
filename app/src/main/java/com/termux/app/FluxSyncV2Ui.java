@@ -78,6 +78,20 @@ final class FluxSyncV2Ui {
         }, "flux-sync-v2-ui").start();
     }
 
+    private String syncErrorText(String code) {
+        if (code == null) return tr("Неизвестная ошибка", "Unknown error");
+        String c = code.split(",")[0].trim();
+        switch (c) {
+            case "relay_offline": return tr("Нет соединения с Relay. Проверьте интернет и повторите попытку.", "Relay is offline. Check the connection and try again.");
+            case "too_many_connections": return tr("Слишком много активных подключений к Relay для этой учётной записи. Закройте лишние сеансы и повторите.", "Too many active Relay connections for this account. Close extra sessions and try again.");
+            case "auth_failed": case "auth_required": case "not_signed_in": return tr("Relay отклонил авторизацию устройства — войдите в учётную запись заново.", "Relay rejected device authorization — sign in again.");
+            case "relay_not_configured": return tr("Relay не настроен: выберите Self-hosted/AUTO и укажите HTTPS-адрес.", "Relay is not configured: select Self-hosted/AUTO and enter the HTTPS URL.");
+            case "peer_not_registered_on_relay": return tr("Устройство не зарегистрировано на Relay под этой учётной записью.", "The device is not registered on Relay under this account.");
+            case "unauthorized": case "revoked": return tr("Устройство отозвано на Relay — зарегистрируйте его заново.", "The device was revoked on Relay — register it again.");
+            default: return code;
+        }
+    }
+
     private static String errorText(Throwable t) {
         if (t instanceof FluxE2ee.V2Exception) return ((FluxE2ee.V2Exception) t).code;
         if (t instanceof FluxRelayV2.RelayException) return ((FluxRelayV2.RelayException) t).code;
@@ -280,7 +294,7 @@ final class FluxSyncV2Ui {
             LinearLayout row = row(devCard);
             button(row, tr("Синхронизировать", "Sync now"), true, () -> background(() -> {
                 FluxSyncV2.SyncResult res = FluxSyncV2.syncDevice(activity, did, true);
-                status = res.ok ? tr("Синхронизировано: ", "Synced: ") + (res.transport.equals("lan") ? "LAN" : "Relay") + " · " + res.summary : tr("Ошибка: ", "Error: ") + res.error;
+                status = res.ok ? tr("Синхронизировано: ", "Synced: ") + (res.transport.equals("lan") ? "LAN" : "Relay") + " · " + res.summary : tr("Ошибка: ", "Error: ") + syncErrorText(res.error);
                 statusError = !res.ok; render();
             }));
             SwitchCompat auto = new SwitchCompat(activity); auto.setText(tr("Авто", "Auto")); auto.setTextColor(ui.p.text); auto.setTextSize(12); auto.setChecked(d.optBoolean("autoSync", false));

@@ -145,6 +145,8 @@ final class FluxRelayV2 {
         private volatile OutputStream output;
         private volatile boolean connected, closed, revoked, running;
         private volatile String lastError = "";
+        private final Object wakeLock = new Object();
+        private boolean wakeFlag;
         private Thread thread;
 
         Channel(String baseUrl, String token, String deviceId, Listener listener) { this.baseUrl = baseUrl; this.token = token; this.deviceId = deviceId; this.listener = listener; }
@@ -156,6 +158,23 @@ final class FluxRelayV2 {
             if (running) return;
             running = true; closed = false;
             thread = new Thread(this::run, "flux-relay-ws"); thread.setDaemon(true); thread.start();
+        }
+
+        void wake() {
+            synchronized (wakeLock) { wakeFlag = true; wakeLock.notifyAll(); }
+        }
+
+        /** Waits until the channel has received the server "hello" (authenticated) or timeout expires. */
+        boolean waitConnected(long timeoutMs) {
+            if (connected) return true;
+            wake();
+            long deadline = System.currentTimeMillis() + Math.max(0, timeoutMs);
+            long lastWake = System.currentTimeMillis();
+            while (!connected && !revoked && !closed && System.currentTimeMillis() < deadline) {
+                try { Thread.sleep(100); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+                if (System.currentTimeMillis() - lastWake >= 1000) { lastWake = System.currentTimeMillis(); wake(); }
+            }
+            return connected;
         }
 
         synchronized void shutdown() {
@@ -177,7 +196,10 @@ final class FluxRelayV2 {
                 listener.onState(false, revoked, lastError);
                 closeSocket();
                 if (closed || revoked) break;
-                try { Thread.sleep(delay); } catch (InterruptedException e) { break; }
+                synchronized (wakeLock) {
+                    if (!wakeFlag) { try { wakeLock.wait(delay); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; } }
+                    wakeFlag = false;
+                }
                 delay = Math.min(delay * 2, 30000);
             }
             running = false;
@@ -250,6 +272,7 @@ final class FluxRelayV2 {
                 String type = m.optString("type", "");
                 if ("hello".equals(type)) {
                     connected = true; lastError = "";
+                    synchronized (wakeLock) { wakeFlag = false; }
                     listener.onState(true, revoked, "");
                 } else if ("deliver".equals(type)) {
                     listener.onDeliver(m.optString("from", ""), m.optString("payload", ""), m.optString("id", ""));
@@ -260,10 +283,15 @@ final class FluxRelayV2 {
                 } else if ("error".equals(type)) {
                     String id = m.optString("id", "");
                     String err = m.optString("error", "error");
-                    if ("unauthorized".equals(err) || "revoked".equals(err)) { revoked = true; lastError = err; try { if (socket != null) socket.close(); } catch (Exception ignored) {} }
                     if (!id.isEmpty()) { ackErrors.put(id, err); CountDownLatch l = acks.remove(id); if (l != null) l.countDown(); }
+                    else if ("unauthorized".equals(err) || "revoked".equals(err)) { revoked = true; lastError = err; listener.onState(false, revoked, lastError); try { if (socket != null) socket.close(); } catch (Exception ignored) {} }
+                    else if (!err.isEmpty()) { lastError = err; listener.onState(false, revoked, lastError); }
                 } else if ("event".equals(type) && "force-disconnect".equals(m.optString("event", ""))) {
-                    revoked = true; lastError = "revoked"; try { if (socket != null) socket.close(); } catch (Exception ignored) {}
+                    String reason = m.optString("reason", "");
+                    boolean terminal = "revoked".equals(reason) || "keys_rotated".equals(reason) || "account_deleted".equals(reason) || "unauthorized".equals(reason);
+                    if (terminal) { revoked = true; lastError = "unauthorized".equals(reason) ? "unauthorized" : "revoked"; listener.onState(false, revoked, lastError); }
+                    else { lastError = ""; listener.onState(false, revoked, ""); }
+                    try { if (socket != null) socket.close(); } catch (Exception ignored) {}
                 }
             } catch (Exception ignored) {}
         }
